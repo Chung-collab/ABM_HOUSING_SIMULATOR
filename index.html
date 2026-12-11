@@ -1,0 +1,3127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="tool">
+<meta name="design-style" content="briefing">
+<title>Agent-Based Housing Market Simulator (ABM): Real Interest Rate Theory &amp; Demand-Side Jericho Lead Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Briefing Style Tokens */
+  --background: #faf9f5;
+  --surface-container-low: #ffffff;
+  --surface-container: #f1efe8;
+  --surface-container-high: #e6e2d6;
+  --surface-tag: #f5e6c4;
+
+  --on-surface: #17181a;
+  --on-surface-variant: #56585c;
+
+  --outline: #17181a;
+  --outline-variant: #dedad0;
+  --outline-button: #c8c4b8;
+
+  --primary: #17181a;
+  --on-primary: #faf9f5;
+  --primary-container: #f2b705;
+  --on-primary-container: #17181a;
+  --secondary: #1f4e5f;
+  --tertiary: #785008;
+  --error: #b42318;
+  --on-error: #ffffff;
+
+  --data-1: #1f4e5f;
+  --data-2: #d99000;
+  --data-3: #2b6e52;
+  --data-4: #b84a39;
+  --data-context: #c4bfb2;
+
+  --font-headline: 'Source Serif 4', 'Noto Serif TC', serif;
+  --font-body: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+  --font-label: 'Geist Mono', 'Noto Sans TC', monospace;
+
+  --rounded: 0.25rem;
+  --rounded-lg: 0.375rem;
+  --rounded-full: 0.25rem;
+
+  --section-rule: 1.5px solid var(--outline);
+  --card-border: 1px solid var(--outline-variant);
+  --badge-radius: 2px;
+  --heading-tracking: -0.02em;
+  --label-tracking: 0.08em;
+
+  /* 2. Shared Foundation Tokens */
+  --positive: #2b6e52;
+  --warning: #9a5b00;
+  --focus: #1f4e5f;
+
+  --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+  --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  --label-size: 0.75rem;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base Reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.app-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+.app-shell * { min-width: 0; }
+
+/* Bilingual Language Modes */
+body[data-lang="en"] .bi-zh,
+body[data-lang="en"] .bi-block-zh { display: none !important; }
+body[data-lang="zh"] .bi-en,
+body[data-lang="zh"] .bi-block-en { display: none !important; }
+body[data-lang="bilingual"] .bi-zh {
+  color: var(--on-surface-variant);
+  font-weight: 400;
+  margin-left: var(--space-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+body[data-lang="bilingual"] h1 .bi-zh,
+body[data-lang="bilingual"] h2 .bi-zh {
+  display: block;
+  margin-left: 0;
+  margin-top: var(--space-xs);
+  font-size: 0.72em;
+  color: var(--secondary);
+  font-family: var(--font-headline);
+}
+body[data-lang="bilingual"] .bi-block-zh {
+  margin-top: var(--space-xs);
+  padding-left: var(--space-sm);
+  border-left: 2px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font-size: 0.94em;
+}
+body[data-lang="zh"] .bi-zh,
+body[data-lang="zh"] .bi-block-zh {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Dossier Masthead */
+.dossier-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  border-bottom: var(--section-rule);
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.dossier-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.dossier-pill {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: var(--label-size);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--badge-radius);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.dossier-meta {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  letter-spacing: 0.04em;
+}
+.masthead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* Segmented Language Toggle */
+.lang-switch {
+  display: inline-flex;
+  background: var(--surface-container);
+  border: var(--card-border);
+  border-radius: var(--rounded);
+  padding: 2px;
+  gap: 2px;
+}
+.lang-btn {
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border: none;
+  background: transparent;
+  border-radius: var(--badge-radius);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--on-surface-variant);
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.lang-btn:hover { color: var(--on-surface); background: var(--surface-container-high); }
+.lang-btn.active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Header Typography */
+.masthead-header {
+  margin-bottom: var(--space-lg);
+}
+.title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: var(--display-size);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.1;
+  color: var(--on-surface);
+  margin: 0;
+}
+.standfirst {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--subhead-size);
+  color: var(--secondary);
+  margin: var(--space-sm) 0 0 0;
+  max-width: 72ch;
+}
+
+/* 4-Tab Navigation */
+.tab-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+  border-bottom: var(--section-rule);
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+.tab-btn:hover {
+  background: var(--surface-container);
+}
+.tab-btn.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: inset 0 -3px 0 var(--primary-container);
+}
+.tab-btn.active .index-num {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.tab-btn.active .bi-zh {
+  color: var(--surface-container-high);
+}
+.index-num {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--label-size);
+  color: var(--secondary);
+  background: var(--surface-container);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--badge-radius);
+  flex-shrink: 0;
+}
+.tab-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tab-panel { display: none; }
+.tab-panel.active {
+  display: block;
+  animation: fadeUp var(--dur-short) var(--ease-out);
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border-radius: var(--rounded);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn-primary:hover { opacity: 0.9; }
+.btn-secondary {
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  border-color: var(--outline-button);
+}
+.btn-secondary:hover { background: var(--surface-container); }
+.btn-gold {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.btn-gold:hover { opacity: 0.92; }
+.btn-sm {
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  font-size: 0.8125rem;
+}
+
+/* Cards & Grids */
+.figure-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+.kpi-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.kpi-value {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.1;
+  color: var(--on-surface);
+}
+.kpi-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub.pos { color: var(--positive); }
+.kpi-sub.neg { color: var(--error); }
+.kpi-sub.warn { color: var(--tertiary); }
+
+/* Simulator Workspace Layout */
+.sim-workspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+.controls-panel {
+  background: var(--surface-container);
+  border-top: var(--section-rule);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.section-heading-sm {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: var(--subhead-size);
+  color: var(--on-surface);
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+/* Preset Strip */
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface-container);
+  border-radius: var(--rounded-lg);
+  border: var(--card-border);
+}
+.preset-bar-title {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--on-surface-variant);
+  text-transform: uppercase;
+  margin-right: var(--space-xs);
+}
+.preset-chip {
+  min-height: 36px;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--rounded);
+  border: 1px solid var(--outline-button);
+  background: var(--surface-container-low);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.preset-chip:hover { background: var(--surface-container-high); }
+.preset-chip.active {
+  background: var(--secondary);
+  color: var(--on-primary);
+  border-color: var(--secondary);
+}
+.preset-chip.active .bi-zh { color: var(--surface-container); }
+
+/* Slider + Number Pairs */
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.control-group:last-child { border-bottom: none; padding-bottom: 0; }
+.control-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+.control-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.control-hint {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+.slider-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: var(--space-sm);
+  align-items: center;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--secondary);
+  min-height: 32px;
+  cursor: pointer;
+}
+input[type="number"], select {
+  width: 100%;
+  min-height: 38px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--outline-button);
+  border-radius: var(--rounded);
+  background: var(--surface-container-low);
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+select { padding-right: var(--space-lg); cursor: pointer; }
+
+.derived-rate-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded);
+  padding: var(--space-sm);
+}
+.derived-item {
+  display: flex;
+  flex-direction: column;
+}
+.derived-item span:first-child {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+.derived-item strong {
+  font-family: var(--font-label);
+  font-size: 0.95rem;
+  color: var(--secondary);
+}
+
+/* Micro-Agent Live Dashboard */
+.sim-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.tick-scrubber-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-sm) var(--space-md);
+}
+.tick-scrubber-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 1 1 280px;
+}
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.agent-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.agent-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  border-bottom: 1px solid var(--outline-variant);
+  padding-bottom: var(--space-sm);
+}
+.agent-badge {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  padding: 2px var(--space-sm);
+  border-radius: var(--badge-radius);
+  background: var(--surface-tag);
+  color: var(--tertiary);
+  white-space: nowrap;
+}
+.agent-badge.fhb {
+  background: var(--surface-container);
+  color: var(--secondary);
+}
+.agent-calc-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.calc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+  font-size: 0.875rem;
+  padding: var(--space-xs) 0;
+  border-bottom: 1px dashed var(--outline-variant);
+}
+.calc-row:last-child { border-bottom: none; }
+.calc-row .mono-val {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+.calc-row.final-bid {
+  background: var(--surface-container);
+  padding: var(--space-sm);
+  border-radius: var(--rounded);
+  border-bottom: none;
+  margin-top: var(--space-xs);
+}
+.calc-row.final-bid .mono-val {
+  color: var(--secondary);
+  font-size: 1rem;
+}
+.binding-tag {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  padding: 2px var(--space-sm);
+  border-radius: var(--badge-radius);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 600;
+  align-self: flex-start;
+}
+
+/* Auction & Pipeline Snapshot */
+.auction-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--outline-variant);
+}
+.auction-stat {
+  display: flex;
+  flex-direction: column;
+}
+.auction-stat span {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+.auction-stat strong {
+  font-family: var(--font-label);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Charts Grid */
+.charts-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+}
+.charts-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+.chart-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+.chart-title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: var(--headline-size);
+  margin: 0;
+  color: var(--on-surface);
+}
+.chart-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+.chart-wrap {
+  position: relative;
+  min-height: 320px;
+  width: 100%;
+  margin-top: var(--space-sm);
+}
+.chart-source {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  border-top: 1px solid var(--outline-variant);
+  padding-top: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+/* Tab 2: Theory & Equations */
+.theory-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+.prose-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.dossier-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  border-bottom: var(--section-rule);
+  padding-bottom: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+.dossier-section-head h2 {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: var(--headline-size);
+  margin: 0;
+}
+.eq-card {
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-left: 3px solid var(--secondary);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-md) var(--space-lg);
+}
+.eq-title {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 600;
+  color: var(--secondary);
+  text-transform: uppercase;
+  margin-bottom: var(--space-xs);
+}
+.eq-math {
+  overflow-x: auto;
+  padding: var(--space-sm) 0;
+}
+.callout-stone {
+  background: var(--surface-container);
+  border-top: var(--section-rule);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--rounded);
+}
+.causal-loop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-container-low);
+  font-size: 0.875rem;
+}
+.data-table th {
+  text-align: left;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  border-bottom: var(--section-rule);
+  padding: var(--space-sm);
+}
+.data-table td {
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: top;
+}
+.data-table td.num {
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Tab 3: Python Code */
+.code-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  background: var(--surface-container);
+  border: var(--card-border);
+  border-bottom: none;
+  border-radius: var(--rounded-lg) var(--rounded-lg) 0 0;
+  padding: var(--space-sm) var(--space-md);
+}
+.code-block-wrap {
+  background: var(--on-surface);
+  color: var(--on-primary);
+  border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+  padding: var(--space-lg);
+  overflow-x: auto;
+  max-height: 680px;
+}
+.code-block-wrap pre {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+/* Tab 4: GitHub Pages Guide */
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.guide-step-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--space-md);
+  background: var(--surface-container-low);
+  border: var(--card-border);
+  border-radius: var(--rounded-lg);
+  padding: var(--space-lg);
+  align-items: start;
+}
+.step-badge-lg {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: var(--primary-container);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 1.125rem;
+  border-radius: var(--rounded);
+}
+.cli-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  background: var(--surface-container);
+  border: var(--card-border);
+  border-radius: var(--rounded);
+  padding: var(--space-sm) var(--space-md);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  overflow-x: auto;
+  margin-top: var(--space-sm);
+}
+.cli-box pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+
+.status-toast {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--positive);
+  font-weight: 600;
+}
+
+.footer-note {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: var(--section-rule);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1024px) {
+  .sim-workspace { grid-template-columns: 1fr; }
+  .theory-grid { grid-template-columns: 1fr; }
+  .charts-two-col { grid-template-columns: 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .app-shell { padding: var(--space-sm); }
+  .tab-nav { grid-template-columns: 1fr 1fr; }
+  .kpi-grid { grid-template-columns: 1fr; }
+  .agent-grid { grid-template-columns: 1fr; }
+  .auction-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .causal-loop-grid { grid-template-columns: 1fr; }
+  .guide-step-card { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body data-lang="bilingual">
+<div class="app-shell">
+
+  <!-- Dossier Masthead -->
+  <div class="dossier-bar">
+    <div class="dossier-left">
+      <span class="dossier-pill">
+        <i data-lucide="building-2" style="width:14px;height:14px;" aria-hidden="true"></i>
+        <span>ABM BRIEFING</span>
+      </span>
+      <span class="dossier-meta">
+        <span class="bi-en">1,000 AGENTS · DOUBLE AUCTION · 72-MONTH HORIZON</span>
+        <span class="bi-zh">1,000 戶代理人 · 雙向拍賣出清 · 72 個月動態模擬</span>
+      </span>
+    </div>
+    <div class="masthead-actions">
+      <div class="lang-switch" role="group" aria-label="Language mode">
+        <button type="button" class="lang-btn" id="lang-en" onclick="setLanguage('en')">EN</button>
+        <button type="button" class="lang-btn" id="lang-zh" onclick="setLanguage('zh')">繁中</button>
+        <button type="button" class="lang-btn active" id="lang-bi" onclick="setLanguage('bilingual')">EN / 繁中</button>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="exportSimulationCsv()">
+        <i data-lucide="download" style="width:14px;height:14px;" aria-hidden="true"></i>
+        <span class="bi-en">Export CSV</span>
+        <span class="bi-zh">匯出數據</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" id="reset-btn" onclick="handleResetClick(this)">
+        <i data-lucide="rotate-ccw" style="width:14px;height:14px;" aria-hidden="true"></i>
+        <span class="bi-en">Reset</span>
+        <span class="bi-zh">重設</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="masthead-header">
+    <h1 class="title">
+      <span class="bi-en">Agent-Based Housing Market Simulator (ABM): Real Interest Rate Theory &amp; Demand-Side Jericho Lead Model</span>
+      <span class="bi-zh">代理人基樓市房價模擬器：實質利率理論與需求端 Jericho 預測模型</span>
+    </h1>
+    <p class="standfirst">
+      <span class="bi-en">Macro housing cycles emerging from credit-constrained household bids, user-cost DCF valuations, sealed-bid double auctions, and lagged developer supply.</span>
+      <span class="bi-zh">由受按揭信貸約束的買家出價、實質利率用戶成本貼現估值、雙向拍賣撮合及滯後建屋供應湧現的宏觀樓市週期。</span>
+    </p>
+  </header>
+
+  <!-- 4-Tab Navigation -->
+  <nav class="tab-nav" role="tablist" aria-label="Simulator sections">
+    <button type="button" class="tab-btn active" id="tab-btn-1" role="tab" aria-selected="true" onclick="switchTab(1)">
+      <span class="index-num">01</span>
+      <span class="tab-label">
+        <span class="bi-en">Interactive ABM Simulator</span>
+        <span class="bi-zh">網頁互動模擬器</span>
+      </span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-btn-2" role="tab" aria-selected="false" onclick="switchTab(2)">
+      <span class="index-num">02</span>
+      <span class="tab-label">
+        <span class="bi-en">Theory &amp; Equations</span>
+        <span class="bi-zh">模型理論與方程式詳解</span>
+      </span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-btn-3" role="tab" aria-selected="false" onclick="switchTab(3)">
+      <span class="index-num">03</span>
+      <span class="tab-label">
+        <span class="bi-en">Python (Mesa) Code</span>
+        <span class="bi-zh">Python 完整程式碼</span>
+      </span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-btn-4" role="tab" aria-selected="false" onclick="switchTab(4)">
+      <span class="index-num">04</span>
+      <span class="tab-label">
+        <span class="bi-en">GitHub Pages Guide</span>
+        <span class="bi-zh">GitHub Pages 上傳部署指南</span>
+      </span>
+    </button>
+  </nav>
+
+  <!-- ==================== TAB 1: INTERACTIVE ABM SIMULATOR ==================== -->
+  <section id="tab-panel-1" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-1">
+
+    <!-- Top KPI Strip -->
+    <div class="kpi-grid">
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">
+          <span class="bi-en">Median House Price (t = <span id="kpi-month-1">72</span>m)</span>
+          <span class="bi-zh">中位樓價</span>
+        </div>
+        <div class="kpi-value" id="kpi-price">$650,000</div>
+        <div class="kpi-sub" id="kpi-price-delta">HPI 100.0 · +0.0% vs t=0</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">
+          <span class="bi-en">Real Interest Rate (r_real)</span>
+          <span class="bi-zh">實質利率</span>
+        </div>
+        <div class="kpi-value" id="kpi-real-rate">3.00%</div>
+        <div class="kpi-sub" id="kpi-mortgage-rate">Nominal Mortgage: 6.50%</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">
+          <span class="bi-en">Jericho Lead Signal</span>
+          <span class="bi-zh">Jericho 領先指標</span>
+        </div>
+        <div class="kpi-value" id="kpi-jericho-lag">3 mo lead</div>
+        <div class="kpi-sub" id="kpi-jericho-corr">Cross-corr r = 0.88</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">
+          <span class="bi-en">Price-to-Income &amp; Cap Rate</span>
+          <span class="bi-zh">樓價入息比與租金回報</span>
+        </div>
+        <div class="kpi-value" id="kpi-pi-ratio">6.50x</div>
+        <div class="kpi-sub" id="kpi-cap-rate">Gross Yield: 4.40% · Vac: 2.0%</div>
+      </div>
+    </div>
+
+    <!-- Policy & Shock Presets -->
+    <div class="preset-bar">
+      <span class="preset-bar-title">
+        <span class="bi-en">Scenarios:</span>
+        <span class="bi-zh">情境預設:</span>
+      </span>
+      <button type="button" class="preset-chip active" id="preset-baseline" onclick="applyPreset('baseline')">
+        <span class="bi-en">Baseline Calibration</span>
+        <span class="bi-zh">基準校準 (6.5×)</span>
+      </button>
+      <button type="button" class="preset-chip" id="preset-neg-real" onclick="applyPreset('neg_real')">
+        <span class="bi-en">2020–21 Negative Real Rate Boom</span>
+        <span class="bi-zh">負實質利率狂潮</span>
+      </button>
+      <button type="button" class="preset-chip" id="preset-tightening" onclick="applyPreset('tightening')">
+        <span class="bi-en">2022–23 Rate Tightening Shock</span>
+        <span class="bi-zh">2022–23 急促加息緊縮</span>
+      </button>
+      <button type="button" class="preset-chip" id="preset-tight-zoning" onclick="applyPreset('tight_zoning')">
+        <span class="bi-en">Tight Zoning (η=0.02, Lag=24m)</span>
+        <span class="bi-zh">土地規劃僵固</span>
+      </button>
+      <button type="button" class="preset-chip" id="preset-elastic-zoning" onclick="applyPreset('elastic_zoning')">
+        <span class="bi-en">Elastic Upzoning (η=0.18, Lag=9m)</span>
+        <span class="bi-zh">高彈性放寬規劃</span>
+      </button>
+      <button type="button" class="btn btn-gold btn-sm" id="btn-public-shock" onclick="togglePublicShock()">
+        <i data-lucide="zap" style="width:14px;height:14px;" aria-hidden="true"></i>
+        <span class="bi-en" id="public-shock-label-en">+10% Public Supply Shock (Off)</span>
+        <span class="bi-zh" id="public-shock-label-zh">外生公營房屋 +10% (關)</span>
+      </button>
+    </div>
+
+    <!-- Workspace: Left Controls + Right Micro-Agent & Charts -->
+    <div class="sim-workspace">
+
+      <!-- Parameter Sliders -->
+      <aside class="controls-panel" aria-label="Simulation parameters">
+        <div class="section-heading-sm">
+          <span>
+            <span class="bi-en">Macro &amp; Market Parameters</span>
+            <span class="bi-zh">宏觀與市場參數設定</span>
+          </span>
+        </div>
+
+        <div class="derived-rate-strip">
+          <div class="derived-item">
+            <span><span class="bi-en">r_real = i − π + RP</span><span class="bi-zh">實質利率</span></span>
+            <strong id="derived-real">3.00%</strong>
+          </div>
+          <div class="derived-item">
+            <span><span class="bi-en">i_mort = i + spread</span><span class="bi-zh">名義按揭率</span></span>
+            <strong id="derived-mort">6.50%</strong>
+          </div>
+        </div>
+
+        <!-- 1. Nominal Rate i -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-i" class="control-label">
+              <span class="bi-en">Nominal Interest Rate (i)</span>
+              <span class="bi-zh">名義利率 (%)</span>
+            </label>
+            <span class="control-hint">-1.0% – 10.0%</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-i" min="-1" max="10" step="0.25" value="4.5" oninput="syncFromSlider('i', this.value)">
+            <input type="number" id="input-i" min="-1" max="10" step="0.25" value="4.5" oninput="syncFromNumber('i', this.value)">
+          </div>
+        </div>
+
+        <!-- 2. Expected Inflation pi -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-pi" class="control-label">
+              <span class="bi-en">Expected Inflation (π)</span>
+              <span class="bi-zh">預期通脹率 (%)</span>
+            </label>
+            <span class="control-hint">-1.0% – 8.0%</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-pi" min="-1" max="8" step="0.25" value="2.5" oninput="syncFromSlider('pi', this.value)">
+            <input type="number" id="input-pi" min="-1" max="8" step="0.25" value="2.5" oninput="syncFromNumber('pi', this.value)">
+          </div>
+        </div>
+
+        <!-- 3. Risk Premium RP -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-rp" class="control-label">
+              <span class="bi-en">Risk Premium (RP)</span>
+              <span class="bi-zh">風險溢價 (%)</span>
+            </label>
+            <span class="control-hint">0.0% – 5.0%</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-rp" min="0" max="5" step="0.25" value="1.0" oninput="syncFromSlider('rp', this.value)">
+            <input type="number" id="input-rp" min="0" max="5" step="0.25" value="1.0" oninput="syncFromNumber('rp', this.value)">
+          </div>
+        </div>
+
+        <!-- 4. Bank Spread -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-spread" class="control-label">
+              <span class="bi-en">Bank Lending Spread</span>
+              <span class="bi-zh">銀行按揭息差 (%)</span>
+            </label>
+            <span class="control-hint">0.5% – 4.5%</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-spread" min="0.5" max="4.5" step="0.25" value="2.0" oninput="syncFromSlider('spread', this.value)">
+            <input type="number" id="input-spread" min="0.5" max="4.5" step="0.25" value="2.0" oninput="syncFromNumber('spread', this.value)">
+          </div>
+        </div>
+
+        <!-- 5. Household Income Y -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-income" class="control-label">
+              <span class="bi-en">Median Household Income (Y)</span>
+              <span class="bi-zh">家庭年入息中位數 ($)</span>
+            </label>
+            <span class="control-hint">$60k – $180k</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-income" min="60000" max="180000" step="5000" value="100000" oninput="syncFromSlider('income', this.value)">
+            <input type="number" id="input-income" min="60000" max="180000" step="5000" value="100000" oninput="syncFromNumber('income', this.value)">
+          </div>
+        </div>
+
+        <!-- 6. Construction Lag tau -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-lag" class="control-label">
+              <span class="bi-en">Construction Lag (τ, months)</span>
+              <span class="bi-zh">建屋審批滯後期 (月)</span>
+            </label>
+            <span class="control-hint">6 – 36 mo</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-lag" min="6" max="36" step="3" value="18" oninput="syncFromSlider('lag', this.value)">
+            <input type="number" id="input-lag" min="6" max="36" step="3" value="18" oninput="syncFromNumber('lag', this.value)">
+          </div>
+        </div>
+
+        <!-- 7. Upzoning Elasticity eta -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-eta" class="control-label">
+              <span class="bi-en">Upzoning Supply Elasticity (η)</span>
+              <span class="bi-zh">土地規劃供應彈性</span>
+            </label>
+            <span class="control-hint">0.02 – 0.20</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-eta" min="0.02" max="0.20" step="0.01" value="0.08" oninput="syncFromSlider('eta', this.value)">
+            <input type="number" id="input-eta" min="0.02" max="0.20" step="0.01" value="0.08" oninput="syncFromNumber('eta', this.value)">
+          </div>
+        </div>
+
+        <!-- 8. FOMO & Investor Tax -->
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-alpha" class="control-label">
+              <span class="bi-en">FOMO Trend Weight (α)</span>
+              <span class="bi-zh">追漲預期權重 (FOMO)</span>
+            </label>
+            <span class="control-hint">0.00 – 0.85</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-alpha" min="0.00" max="0.85" step="0.05" value="0.45" oninput="syncFromSlider('alpha', this.value)">
+            <input type="number" id="input-alpha" min="0.00" max="0.85" step="0.05" value="0.45" oninput="syncFromNumber('alpha', this.value)">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="input-tax" class="control-label">
+              <span class="bi-en">Investor Tax / Stamp Policy (τ_tax)</span>
+              <span class="bi-zh">投資者稅率與辣招 (%)</span>
+            </label>
+            <span class="control-hint">0.0% – 3.0%</span>
+          </div>
+          <div class="slider-input-row">
+            <input type="range" id="slider-tax" min="0" max="3" step="0.25" value="0.5" oninput="syncFromSlider('tax', this.value)">
+            <input type="number" id="input-tax" min="0" max="3" step="0.25" value="0.5" oninput="syncFromNumber('tax', this.value)">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="shock-mode-select" class="control-label">
+            <span class="bi-en">Policy Shock Timing</span>
+            <span class="bi-zh">政策衝擊觸發時機</span>
+          </label>
+          <select id="shock-mode-select" onchange="onShockModeChange(this.value)">
+            <option value="month12">Shock at Month 12 (from Baseline) / 第12個月起實施衝擊</option>
+            <option value="month0">Active from Month 0 / 第0個月起全程實施</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="reseedSimulation()">
+          <i data-lucide="shuffle" style="width:15px;height:15px;" aria-hidden="true"></i>
+          <span class="bi-en">Run New Monte Carlo Seed</span>
+          <span class="bi-zh">重新執行隨機種子模擬</span>
+        </button>
+      </aside>
+
+      <!-- Main Column: Micro-Agent Dashboard + 3 Charts -->
+      <div class="sim-main-col">
+
+        <!-- Tick Scrubber -->
+        <div class="tick-scrubber-bar">
+          <div>
+            <strong style="font-family:var(--font-headline);">
+              <span class="bi-en">Micro-Agent Live Dashboard</span>
+              <span class="bi-zh">微觀代理人即時儀表板</span>
+            </strong>
+            <div class="chart-sub">
+              <span class="bi-en">Inspect individual DSR annuity limits, real-rate DCF valuations &amp; auction clearing at any month</span>
+              <span class="bi-zh">檢視任一月份首置買家與投資者的 DSR 借貸上限、實質利率 DCF 估值及雙向拍賣出清</span>
+            </div>
+          </div>
+          <div class="tick-scrubber-controls">
+            <label for="slider-tick" class="kpi-label" style="white-space:nowrap;">
+              <span class="bi-en">Inspect Tick:</span>
+              <span class="bi-zh">檢視月份:</span>
+            </label>
+            <input type="range" id="slider-tick" min="0" max="72" step="1" value="24" oninput="onTickScrub(this.value)">
+            <span class="index-num" id="inspect-tick-badge">t = 24m</span>
+          </div>
+        </div>
+
+        <!-- Micro-Agent 2-Column Live Cards -->
+        <div class="agent-grid">
+          <!-- FHB Card -->
+          <div class="agent-card">
+            <div class="agent-header">
+              <div>
+                <div style="font-weight:700;">
+                  <span class="bi-en">First-Time Buyer #FHB-412</span>
+                  <span class="bi-zh">首置買家代理人 #FHB-412</span>
+                </div>
+                <div class="chart-sub" id="fhb-profile-sub">Y_i = $112,000 · Cash W_i = $175,000 · δ = 20%</div>
+              </div>
+              <span class="agent-badge fhb">OWNER-OCCUPIER</span>
+            </div>
+            <div class="agent-calc-rows">
+              <div class="calc-row">
+                <span>
+                  <span class="bi-en">1. DSR Annuity Limit (L_i, θ=35%)</span>
+                  <span class="bi-zh">供款入息借貸上限</span>
+                </span>
+                <span class="mono-val" id="fhb-loan-val">$517,120</span>
+              </div>
+              <div class="calc-row">
+                <span>
+                  <span class="bi-en">2. Credit Ceiling B_max = min(W/δ, W+L)</span>
+                  <span class="bi-zh">信貸約束最高承擔</span>
+                </span>
+                <span class="mono-val" id="fhb-bmax-val">$692,120</span>
+              </div>
+              <div class="calc-row">
+                <span>
+                  <span class="bi-en">3. User-Cost DCF Value (V_i^FHB)</span>
+                  <span class="bi-zh">實質利率貼現估值</span>
+                </span>
+                <span class="mono-val" id="fhb-dcf-val">$715,000</span>
+              </div>
+              <div class="calc-row final-bid">
+                <strong>
+                  <span class="bi-en">4. Final Submitted Bid B_i = min(B_max, V_i)</span>
+                  <span class="bi-zh">最終拍賣出價</span>
+                </strong>
+                <span class="mono-val" id="fhb-bid-val">$692,120</span>
+              </div>
+            </div>
+            <span class="binding-tag" id="fhb-binding-tag">Binding: DSR Cash-Flow Limit</span>
+          </div>
+
+          <!-- Investor Card -->
+          <div class="agent-card">
+            <div class="agent-header">
+              <div>
+                <div style="font-weight:700;">
+                  <span class="bi-en">Investor Agent #INV-088</span>
+                  <span class="bi-zh">投資者代理人 #INV-088</span>
+                </div>
+                <div class="chart-sub" id="inv-profile-sub">Y_i = $155,000 · Cash W_i = $340,000 · δ = 30%</div>
+              </div>
+              <span class="agent-badge">INVESTOR</span>
+            </div>
+            <div class="agent-calc-rows">
+              <div class="calc-row">
+                <span>
+                  <span class="bi-en">1. DSR Annuity Limit (L_i, θ=35%)</span>
+                  <span class="bi-zh">供款入息借貸上限</span>
+                </span>
+                <span class="mono-val" id="inv-loan-val">$715,650</span>
+              </div>
+              <div class="calc-row">
+                <span>
+                  <span class="bi-en">2. Credit Ceiling B_max = min(W/δ, W+L)</span>
+                  <span class="bi-zh">信貸約束最高承擔</span>
+                </span>
+                <span class="mono-val" id="inv-bmax-val">$1,055,650</span>
+              </div>
+              <div class="calc-row">
+                <span>
+                  <span class="bi-en">3. Net Yield + Gain DCF (V_i^INV)</span>
+                  <span class="bi-zh">淨租值與稅後估值</span>
+                </span>
+                <span class="mono-val" id="inv-dcf-val">$648,400</span>
+              </div>
+              <div class="calc-row final-bid">
+                <strong>
+                  <span class="bi-en">4. Final Submitted Bid B_i = min(B_max, V_i)</span>
+                  <span class="bi-zh">最終拍賣出價</span>
+                </strong>
+                <span class="mono-val" id="inv-bid-val">$648,400</span>
+              </div>
+            </div>
+            <span class="binding-tag" id="inv-binding-tag">Binding: Real-Rate DCF Valuation</span>
+          </div>
+        </div>
+
+        <!-- Double Auction & Supply Pipeline Snapshot at Tick t -->
+        <div class="figure-card">
+          <div class="chart-head">
+            <strong>
+              <span class="bi-en">Double-Auction Clearing &amp; Supply Pipeline Snapshot</span>
+              <span class="bi-zh">雙向拍賣市場出清與建屋管道即時狀態</span>
+            </strong>
+            <span class="chart-sub" id="snapshot-regime-label">Tick t = 24m · g_e = +2.0%/yr</span>
+          </div>
+          <div class="auction-strip" style="margin-top:var(--space-sm);">
+            <div class="auction-stat">
+              <span><span class="bi-en">Cleared / Active Listings</span><span class="bi-zh">成交 / 放盤數</span></span>
+              <strong id="snap-cleared">18 / 26</strong>
+            </div>
+            <div class="auction-stat">
+              <span><span class="bi-en">Mortgage Demand (M_demand)</span><span class="bi-zh">按揭需求額</span></span>
+              <strong id="snap-mdemand">$11.4M</strong>
+            </div>
+            <div class="auction-stat">
+              <span><span class="bi-en">Tobin's Q (P_t / C_t)</span><span class="bi-zh">托賓 Q 值</span></span>
+              <strong id="snap-tobinq">1.18</strong>
+            </div>
+            <div class="auction-stat">
+              <span><span class="bi-en">Stock S_t (Starts/mo)</span><span class="bi-zh">房屋總存量</span></span>
+              <strong id="snap-stock">1,024 (+1.2)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Interactive Dynamic Charts -->
+        <div class="charts-stack">
+
+          <!-- Chart 2 (Lead-Lag Hero Chart): Mortgage Demand vs House Price Index -->
+          <div class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h2 class="chart-title">
+                  <span class="bi-en">02 · Jericho Lead-Lag Transmission: Mortgage Demand vs. House Price Index</span>
+                  <span class="bi-zh">02 · Jericho 領先滯後傳導：按揭需求總量對比樓價指數</span>
+                </h2>
+                <div class="chart-sub" id="chart2-subtitle">YoY % Change · Solid petrol = Mortgage Demand (M_demand) · Dashed gold = Median House Price (P_t)</div>
+              </div>
+              <span class="dossier-pill" id="chart2-lead-badge">LEAD: 3 MONTHS (r = 0.88)</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chart-jericho"></canvas>
+            </div>
+            <div class="chart-source">
+              <span class="bi-en">Mechanism: Rate cuts expand borrowing limits L_i immediately, driving pre-approved M_demand 2–6 months ahead of settled double-auction clearing prices P_t.</span>
+              <span class="bi-zh">機制說明：減息即時擴大按揭借貸上限 L_i，令需求端按揭總額 (M_demand) 領先雙向拍賣成交樓價 P_t 約 2 至 6 個月（對應香港、澳洲及紐西蘭實證）。</span>
+            </div>
+          </div>
+
+          <div class="charts-two-col">
+            <!-- Chart 1: Real Interest Rate vs Nominal Rate & User Cost -->
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">
+                    <span class="bi-en">01 · Real Rate, Nominal Rate &amp; User Cost</span>
+                    <span class="bi-zh">01 · 實質利率、名義利率與用戶成本</span>
+                  </h2>
+                  <div class="chart-sub">Annualized % · r_real = i − π + RP</div>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-rates"></canvas>
+              </div>
+              <div class="chart-source">
+                <span class="bi-en">Negative r_real (&lt; 0%) compresses DCF discount rates and fuels leveraged demand.</span>
+                <span class="bi-zh">當實質利率跌入負值 (&lt; 0%)，貼現分母收窄並誘發借貸買樓潮。</span>
+              </div>
+            </div>
+
+            <!-- Chart 3: Price-to-Income Ratio & Cap Rate -->
+            <div class="chart-card">
+              <div class="chart-head">
+                <div>
+                  <h2 class="chart-title">
+                    <span class="bi-en">03 · Price-to-Income Ratio &amp; Cap Rate</span>
+                    <span class="bi-zh">03 · 樓價入息比與租金回報率動態</span>
+                  </h2>
+                  <div class="chart-sub">P_t / Y_t (multiple, left) · Gross Rent Yield R_t / P_t (%, right)</div>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-ratios"></canvas>
+              </div>
+              <div class="chart-source">
+                <span class="bi-en">Lagged completions enter after τ months, lifting vacancy v_t and moderating rents R_t.</span>
+                <span class="bi-zh">新屋落成於 τ 個月滯後期後進入存量 S_t，推升空置率並舒緩租金與樓價波幅。</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: THEORY & EQUATIONS ==================== -->
+  <section id="tab-panel-2" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-2">
+    <div class="theory-grid">
+      <div class="prose-col">
+
+        <div>
+          <div class="dossier-section-head">
+            <span class="index-num">A</span>
+            <h2>
+              <span class="bi-en">Why Demand-Side Credit Drives the Jericho Lead Mechanism</span>
+              <span class="bi-zh">為何是「需求端信貸」而非銀行放貸上限主導 Jericho 領先機制？</span>
+            </h2>
+          </div>
+
+          <div class="bi-block-en">
+            <p>Conventional textbook commentary often treats housing prices as a static intersection of physical land supply and exogenous population, or claims banks ration a fixed pool of loanable funds. Empirical macro-housing research — including Justiniano, Primiceri &amp; Tambalotti (2015), Mian &amp; Sufi (2009, 2011), Ryan-Collins (2018, 2019), and Yiu (2009, 2021, 2023) — demonstrates the reverse: <strong>bank mortgage credit is endogenously created in response to household and investor credit demand</strong> whenever monetary policy lowers real interest rates (\(r_{\text{real}} = i - \pi + RP\)) or relaxes macroprudential constraints.</p>
+            <p>In the <strong>Jericho Lead Model</strong>, a shift in central bank policy rates alters households' debt-serviceability borrowing capacity \(L_i\) and user-cost discounted valuation \(V_i\) <em>immediately</em>. Prospective buyers rush for mortgage pre-approvals, causing aggregate mortgage demand \(M_{\text{demand}}\) to surge or contract right away. However, settled transaction prices \(P_t\) do not clear instantaneously: property search, sealed-bid double-auction matching against seller asking prices anchored to \(P_{t-1}\), valuation checks, and legal settlement introduce a structural <strong>2 to 6 month transmission lag</strong>. Consequently, year-on-year changes in mortgage loan approvals reliably forecast both the timing and magnitude of house price turning points across Hong Kong, New Zealand, and Australia.</p>
+          </div>
+          <div class="bi-block-zh">
+            <p>傳統供求論常把樓價簡單歸因於「土地或房屋供應不足」，或誤以為銀行受限於固定的可貸資金池。然而，多項國際實證研究（包括 Justiniano 等 2015、Mian &amp; Sufi 2009/2011、Ryan-Collins 2019 及姚松炎 2009、2021、2023）證明：<strong>銀行按揭信貸本質上是內生且具高度彈性的</strong>，只要央行減息令實質利率（\(r_{\text{real}} = i - \pi + RP\)）下降或放寬按揭成數，便會直接刺激家庭與投資者的借貸需求，無限信貸注入有限房屋存量，從而推高樓價。</p>
+            <p>在 <strong>Jericho 預測模型</strong>中，利率變動會<em>即時</em>改寫買家的供款入息借貸上限 \(L_i\) 與用戶成本貼現估值 \(V_i\)，令市場上的按揭貸款申請額 \(M_{\text{demand}}\) 立即出現急升或急跌；然而，實際成交樓價 \(P_t\) 需經歷搵樓配對、參考上期樓價 \(P_{t-1}\) 的雙向拍賣議價、銀行估價及律師樓成交註冊等摩擦過程，因此形成穩定且可觀測的 <strong>2 至 6 個月領先滯後傳導（Lead-Lag Transmission）</strong>。這解釋了為何按揭貸款年度變化能準確預告香港、紐西蘭及澳洲樓市的升跌轉折點與幅度。</p>
+          </div>
+        </div>
+
+        <!-- Equation 1 -->
+        <div class="eq-card">
+          <div class="eq-title">
+            <span class="bi-en">01 · Real Interest Rate &amp; Monthly Annuity Mortgage Rate</span>
+            <span class="bi-zh">01 · 實質利率與每月按揭息率</span>
+          </div>
+          <div class="eq-math">
+            \[ r_{\text{real}} = i - \pi + RP, \qquad i_m = \frac{i + \text{spread}}{12} \]
+          </div>
+          <p class="bi-block-en">When \(r_{\text{real}}\) turns negative (expected inflation \(\pi\) exceeds nominal risk-adjusted rate \(i + RP\)), holding cash loses purchasing power while leveraged housing yields positive real carry, triggering intense demand.</p>
+          <p class="bi-block-zh">當實質利率 \(r_{\text{real}}\) 跌為負數（通脹高於名義利率加風險溢價），持有現金購買力萎縮，而借貸買樓則享負實質借貸成本，迅速吸引買家入市。</p>
+        </div>
+
+        <!-- Equation 2 -->
+        <div class="eq-card">
+          <div class="eq-title">
+            <span class="bi-en">02 · Cash-Flow DSR Borrowing Capacity &amp; Credit-Constrained Ceiling</span>
+            <span class="bi-zh">02 · 年金公式借貸上限與信貸約束最高承擔價</span>
+          </div>
+          <div class="eq-math">
+            \[ L_i = \frac{\theta \cdot (Y_i / 12)}{i_m} \left[ 1 - (1 + i_m)^{-360} \right], \qquad B_i^{\max} = \min\left(\frac{W_i}{\delta_i},\; W_i + L_i\right) \]
+          </div>
+          <p class="bi-block-en">With max Debt-Service Ratio \(\theta = 0.35\) over a 30-year term (\(n=360\) months), a small drop in \(i\) non-linearly expands \(L_i\). Buyers are bounded simultaneously by liquid deposit \(W_i\) under LVR cap \(\delta_i\) (20% FHB, 30% Investor) and income serviceability \(W_i + L_i\).</p>
+          <p class="bi-block-zh">在 30 年按揭期（\(n=360\) 月）及最高供款入息比 \(\theta = 0.35\) 下，利率微降即可非線性放大借貸能力 \(L_i\)。買家出價上限同時受首期成數 \(\delta_i\)（首置 20%、投資者 30%）及還款能力 \(W_i + L_i\) 雙重限制。</p>
+        </div>
+
+        <!-- Equation 3 -->
+        <div class="eq-card">
+          <div class="eq-title">
+            <span class="bi-en">03 · User-Cost DCF Asset Valuation &amp; Final Submitted Bid</span>
+            <span class="bi-zh">03 · 用戶成本貼現估值 (DCF) 與最終拍賣出價</span>
+          </div>
+          <div class="eq-math">
+            \[ V_i^{\text{FHB}} = \frac{R_t}{r_{\text{real}} + \text{maint} - g_t^e}, \qquad V_i^{\text{INV}} = \frac{R_t(1 - \tau_{\text{tax}}) + \gamma P_{t-1} g_t^e}{r_{\text{real}} + \text{spread} + \tau_{\text{tax}}}, \qquad B_i = \min\left(B_i^{\max},\; V_i\right) \]
+          </div>
+          <p class="bi-block-en">Interest rates affect housing not only via mortgage repayments, but by shifting the required yield of all competing assets (deposits, bonds, equities). Each agent submits \(B_i = \min(B_i^{\max}, V_i)\) into the sealed-bid auction.</p>
+          <p class="bi-block-zh">正如〈利率不但影響按揭〉所論述，利率直接改變所有資產（存款、國債、股票、樓宇）的要求回報率。首置客與投資者分別計算貼現估值 \(V_i\)，並以信貸上限與估值兩者較低者作為最終出價 \(B_i\)。</p>
+        </div>
+
+        <!-- Equation 4 -->
+        <div class="eq-card">
+          <div class="eq-title">
+            <span class="bi-en">04 · Adaptive Expectations (FOMO) &amp; Double-Auction Market Clearing</span>
+            <span class="bi-zh">04 · 適應性預期（FOMO 追漲循環）與雙向拍賣出清機制</span>
+          </div>
+          <div class="eq-math">
+            \[ g_t^e = \alpha \left(\frac{P_{t-1} - P_{t-12}}{P_{t-12}}\right) + (1 - \alpha) g_{\text{fund}}, \qquad A_j(t) = P_{t-1}(1 + \epsilon_j)(1 - \lambda \cdot \text{MoM}_j), \qquad P_{j,t} = \frac{A_j(t) + \max(B_i)}{2} \]
+          </div>
+          <p class="bi-block-en">A transaction clears when \(\max(B_i) \ge A_j(t)\). When chartist weight \(\alpha\) is high during a rate cut, rising prices raise \(g_t^e\), compressing the user-cost denominator and creating a self-reinforcing FOMO bubble. Conversely, when transaction volumes collapse under harsh taxes, price dispersion surges and indices lose statistical reliability (Yiu et al., 2008; Yiu, 2019).</p>
+          <p class="bi-block-zh">當最高入標價高於或等於放盤叫價 \(A_j(t)\) 即告成交。若追漲權重 \(\alpha\) 偏高，升勢會推高預期升幅 \(g_t^e\) 並收窄貼現率，形成自我強化的 FOMO 泡沫。相反，若辣招壓抑成交量令樣本不足，樓價指數誤差會呈幾何級數上升（Yiu et al., 2008；姚松炎 2019）。</p>
+        </div>
+
+        <!-- Equation 5 -->
+        <div class="eq-card">
+          <div class="eq-title">
+            <span class="bi-en">05 · Rental Market, Tobin's Q Supply &amp; Construction Lag (τ)</span>
+            <span class="bi-zh">05 · 租務市場、托賓 Q 建屋決策與供應滯後回饋</span>
+          </div>
+          <div class="eq-math">
+            \[ v_t = \frac{S_t - N_H(t)}{S_t}, \quad R_t = R_{t-1}\left[1 + \kappa(v^* - v_t)\right], \quad Q_t = \frac{P_t}{C_t}, \quad \text{Starts}_t = \eta_{\text{zoning}}(Q_t - 1.15)S_t, \quad S_{t+1} = S_t + \text{Starts}_{t-\tau} \]
+          </div>
+          <p class="bi-block-en"><strong>Dual Causality Resolved:</strong> In the short run (0–18 months), prices drive starts via Tobin's \(Q\) (Granger causality runs from \(P_t \to \text{Starts}_t\), as shown in DiPasquale–Wheaton 1992 and NZ 2020–2025 empirical tests). Over the medium-to-long run (18+ months), completed units arrive in \(S_{t+\tau}\), raising vacancy \(v_t\), moderating rents \(R_t\), and dampening price volatility — matching RBNZ (Chadwick et al., 2022) and US MSA (Aastveit &amp; Anundsen, 2022) findings that <em>monetary policy sets price direction while supply elasticity governs amplitude</em>.</p>
+          <p class="bi-block-zh"><strong>化解「供應與樓價」雙向因果迷思：</strong>短期（0–18 個月）內，價格上升推高托賓 \(Q\) 值從而誘發建屋開工，呈「價先量行」正相關（紐西蘭 2020–2025 年數據 Granger 因果檢定證實房價領先批准建屋面積）；中長期（18 個月以上）當新盤落成進入存量 \(S_{t+\tau}\)，則透過推升空置率 \(v_t\) 壓抑租金 \(R_t\) 及舒緩拍賣競價，決定樓價波動的<strong>幅度</strong>（紐西蘭央行 2022 及美國 263 個都會區實證研究一致確認：貨幣政策主導方向，供應彈性只影響波幅）。</p>
+        </div>
+
+      </div>
+
+      <!-- Right Sidebar: Baseline Calibration Table & Causal Summary -->
+      <aside style="display:flex; flex-direction:column; gap:var(--space-lg);">
+        <div class="figure-card">
+          <div class="dossier-section-head">
+            <span class="index-num">B</span>
+            <h2 style="font-size:var(--headline-size);">
+              <span class="bi-en">Baseline Calibration Table</span>
+              <span class="bi-zh">基準校準初始參數表</span>
+            </h2>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><span class="bi-en">Parameter</span><span class="bi-zh">參數</span></th>
+                <th>Symbol</th>
+                <th><span class="bi-en">Initial</span><span class="bi-zh">初始值</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="bi-en">Total Households (60% OO / 30% Rent / 10% Inv)</span><span class="bi-zh">總住戶數</span></td>
+                <td class="num">N_H</td>
+                <td class="num">1,000</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Initial Housing Stock (~2% vacancy)</span><span class="bi-zh">初始房屋存量</span></td>
+                <td class="num">S_0</td>
+                <td class="num">1,020</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Median Annual Income (log-normal σ=0.45)</span><span class="bi-zh">家庭年入息中位數</span></td>
+                <td class="num">Y_0</td>
+                <td class="num">$100,000</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Initial Median House Price (6.5× P/I)</span><span class="bi-zh">初始中位樓價</span></td>
+                <td class="num">P_0</td>
+                <td class="num">$650,000</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Initial Annual Rent (4.4% Gross Yield)</span><span class="bi-zh">初始年租金</span></td>
+                <td class="num">R_0</td>
+                <td class="num">$28,600</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Baseline Real Rate (+2.0% spread)</span><span class="bi-zh">基準實質利率</span></td>
+                <td class="num">r_real</td>
+                <td class="num">3.0%</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Max Debt-Service Ratio (DSR)</span><span class="bi-zh">最高供款入息比</span></td>
+                <td class="num">θ</td>
+                <td class="num">0.35</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Min Deposit LVR Cap (FHB / Investor)</span><span class="bi-zh">最低首期成數</span></td>
+                <td class="num">δ</td>
+                <td class="num">20% / 30%</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Construction &amp; Consenting Lag</span><span class="bi-zh">建屋與審批滯後期</span></td>
+                <td class="num">τ</td>
+                <td class="num">18 mos</td>
+              </tr>
+              <tr>
+                <td><span class="bi-en">Natural Vacancy Rate</span><span class="bi-zh">自然空置率基準</span></td>
+                <td class="num">v*</td>
+                <td class="num">3.0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout-stone">
+          <strong style="font-family:var(--font-headline); font-size:var(--subhead-size);">
+            <span class="bi-en">Three Supply-Price Feedback Channels</span>
+            <span class="bi-zh">供應影響樓價的三條具體傳導渠道</span>
+          </strong>
+          <div class="causal-loop-grid" style="margin-top:var(--space-sm); grid-template-columns:1fr;">
+            <div>
+              <span class="index-num">01</span>
+              <strong><span class="bi-en">Vacancy &amp; Rent Channel:</span><span class="bi-zh">空置率與租金渠道：</span></strong>
+              <span class="bi-en">Higher S_t lifts v_t, slowing R_t growth and lowering rent-capitalized DCF bids V_i.</span>
+              <span class="bi-zh">存量 S_t 增加推高空置率 v_t，壓抑租金 R_t 並直接下調 DCF 買家估值 V_i。</span>
+            </div>
+            <div>
+              <span class="index-num">02</span>
+              <strong><span class="bi-en">Auction Competition Channel:</span><span class="bi-zh">拍賣競爭降溫渠道：</span></strong>
+              <span class="bi-en">Active listings scale with 0.025 × S_t, reducing sealed-bid wars per unit.</span>
+              <span class="bi-zh">放盤量隨 0.025 × S_t 擴張，分散最高出價者競爭，減少搶高成交價。</span>
+            </div>
+            <div>
+              <span class="index-num">03</span>
+              <strong><span class="bi-en">Breaking FOMO Momentum:</span><span class="bi-zh">瓦解 FOMO 追漲循環：</span></strong>
+              <span class="bi-en">Flattening price growth pulls the 12-month trend term toward zero, deflating g_t^e.</span>
+              <span class="bi-zh">當供應到貨令樓價升幅放緩，12 個月趨勢項歸零，自動戳破追漲預期。</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: COMPLETE PYTHON (MESA) CODE ==================== -->
+  <section id="tab-panel-3" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-3">
+    <div style="margin-bottom:var(--space-md);">
+      <h2 class="title" style="font-size:var(--headline-size);">
+        <span class="bi-en">Production Python (Mesa) Implementation &amp; Batch Jericho Lead Experiment</span>
+        <span class="bi-zh">完整 Python (Mesa 框架) 代理人基模擬程式碼與批次實驗腳本</span>
+      </h2>
+      <p class="bi-block-en" style="margin:var(--space-xs) 0 0 0; color:var(--on-surface-variant);">Includes <code>BuyerAgent</code> (FHB &amp; Investor), <code>SellerAgent</code>, <code>BankAgent</code>, <code>DeveloperAgent</code>, <code>HousingMarketModel</code> with <code>DataCollector</code>, cross-correlation Jericho lag calculator, CSV export, and Matplotlib multi-panel charts. Compatible with Mesa 2.x/3.x, Pandas, NumPy, and Matplotlib.</p>
+      <p class="bi-block-zh">包含買家代理人（首置與投資者）、賣家代理人、銀行代理人、發展商代理人、雙向拍賣出清模型、DataCollector 數據收集器、Jericho 領先滯後交叉相關計算、CSV 匯出及 Matplotlib 繪圖腳本。</p>
+    </div>
+
+    <div class="code-toolbar">
+      <div style="display:flex; align-items:center; gap:var(--space-sm);">
+        <span class="dossier-pill">housing_abm_mesa.py</span>
+        <span class="dossier-meta">pip install mesa pandas numpy matplotlib</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:var(--space-sm);">
+        <span class="status-toast" id="copy-code-status" aria-live="polite"></span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyPythonCode()">
+          <i data-lucide="copy" style="width:14px;height:14px;" aria-hidden="true"></i>
+          <span class="bi-en">Copy Code</span>
+          <span class="bi-zh">複製程式碼</span>
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadPythonCode()">
+          <i data-lucide="file-code" style="width:14px;height:14px;" aria-hidden="true"></i>
+          <span class="bi-en">Download .py</span>
+          <span class="bi-zh">下載 .py 檔</span>
+        </button>
+      </div>
+    </div>
+    <div class="code-block-wrap">
+      <pre><code id="python-code-content"></code></pre>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: GITHUB PAGES DEPLOYMENT GUIDE ==================== -->
+  <section id="tab-panel-4" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-4">
+    <div style="margin-bottom:var(--space-lg);">
+      <h2 class="title" style="font-size:var(--headline-size);">
+        <span class="bi-en">Step-by-Step GitHub Pages Deployment Guide</span>
+        <span class="bi-zh">GitHub Pages 免費上傳與線上部署教學指南</span>
+      </h2>
+      <p class="bi-block-en" style="margin:var(--space-xs) 0 0 0; color:var(--on-surface-variant);">Because this simulator is a self-contained single HTML file with zero backend dependencies, you can host it free on GitHub Pages in under 3 minutes and share the live interactive link with students or colleagues.</p>
+      <p class="bi-block-zh">本模擬器為單一獨立 HTML 檔案，無需任何後端伺服器即可運作。只需按照以下 5 個步驟，即可在 3 分鐘內免費發佈到 GitHub Pages 並產生公開互動網址。</p>
+    </div>
+
+    <div class="guide-steps">
+      <!-- Step 01 -->
+      <div class="guide-step-card">
+        <div class="step-badge-lg">01</div>
+        <div>
+          <h3 style="margin:0 0 var(--space-xs) 0; font-family:var(--font-headline);">
+            <span class="bi-en">Save the Simulator as <code>index.html</code></span>
+            <span class="bi-zh">將模擬器檔案儲存為 <code>index.html</code></span>
+          </h3>
+          <p class="bi-block-en">Save this standalone HTML artifact onto your computer and ensure the filename is strictly lowercase <code>index.html</code> (GitHub Pages automatically serves <code>index.html</code> as the root landing page).</p>
+          <p class="bi-block-zh">將本獨立 HTML 檔案儲存至您的電腦桌面或資料夾，並確認檔名必須為全小寫的 <code>index.html</code>（GitHub Pages 會預設將此檔案作為網頁首頁）。</p>
+        </div>
+      </div>
+
+      <!-- Step 02 -->
+      <div class="guide-step-card">
+        <div class="step-badge-lg">02</div>
+        <div>
+          <h3 style="margin:0 0 var(--space-xs) 0; font-family:var(--font-headline);">
+            <span class="bi-en">Create a New Public GitHub Repository</span>
+            <span class="bi-zh">建立一個新的公開 GitHub 儲存庫 (Repository)</span>
+          </h3>
+          <p class="bi-block-en">Sign in to <strong>github.com</strong>, click the <strong>+</strong> icon in the top-right corner, and choose <strong>New repository</strong>. Name it e.g. <code>housing-abm-simulator</code>, set visibility to <strong>Public</strong>, and click <strong>Create repository</strong>.</p>
+          <p class="bi-block-zh">登入 <strong>github.com</strong>，點擊右上角「+」號並選擇 <strong>New repository</strong>。輸入儲存庫名稱（例如 <code>housing-abm-simulator</code>），權限選擇 <strong>Public（公開）</strong>，然後按 <strong>Create repository</strong>。</p>
+        </div>
+      </div>
+
+      <!-- Step 03 -->
+      <div class="guide-step-card">
+        <div class="step-badge-lg">03</div>
+        <div>
+          <h3 style="margin:0 0 var(--space-xs) 0; font-family:var(--font-headline);">
+            <span class="bi-en">Upload &amp; Commit <code>index.html</code> (Browser or Git CLI)</span>
+            <span class="bi-zh">上傳並提交 <code>index.html</code>（網頁拖曳或終端機指令）</span>
+          </h3>
+          <p class="bi-block-en"><strong>Option A (No-Code Browser Upload):</strong> On your new repository page, click <em>uploading an existing file</em>, drag <code>index.html</code> into the upload box, write commit message <code>Initial ABM simulator</code>, and click <strong>Commit changes</strong>.</p>
+          <p class="bi-block-zh"><strong>方法 A（零程式碼瀏覽器上傳）：</strong>在新儲存庫頁面點擊 <em>uploading an existing file</em>，直接把 <code>index.html</code> 拖進視窗，填寫提交訊息後按 <strong>Commit changes</strong> 即可完成。</p>
+          <p class="bi-block-en" style="margin-top:var(--space-sm);"><strong>Option B (Git CLI):</strong> Run these commands in your project folder:</p>
+          <p class="bi-block-zh"><strong>方法 B（使用 Git 終端機指令）：</strong>在存放 <code>index.html</code> 的資料夾執行以下指令：</p>
+          <div class="cli-box">
+            <pre id="git-cli-snippet">git init
+git add index.html
+git commit -m "Add bilingual Housing ABM Simulator"
+git branch -M main
+git remote add origin git@github.com:&lt;username&gt;/housing-abm-simulator.git
+git push -u origin main</pre>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyTextById('git-cli-snippet', 'git-copy-msg')">
+              <span class="bi-en">Copy</span><span class="bi-zh">複製</span>
+            </button>
+          </div>
+          <span class="status-toast" id="git-copy-msg" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <!-- Step 04 -->
+      <div class="guide-step-card">
+        <div class="step-badge-lg">04</div>
+        <div>
+          <h3 style="margin:0 0 var(--space-xs) 0; font-family:var(--font-headline);">
+            <span class="bi-en">Enable GitHub Pages in Repository Settings</span>
+            <span class="bi-zh">於 Settings 啟用 GitHub Pages 靜態網站託管</span>
+          </h3>
+          <p class="bi-block-en">Go to your repository's <strong>Settings</strong> tab &rarr; select <strong>Pages</strong> in the left sidebar &rarr; under <em>Build and deployment</em>, choose <strong>Deploy from a branch</strong> &rarr; select branch <code>main</code> and folder <code>/ (root)</code> &rarr; click <strong>Save</strong>.</p>
+          <p class="bi-block-zh">進入儲存庫頂部的 <strong>Settings</strong> 分頁 &rarr; 左側選單點擊 <strong>Pages</strong> &rarr; Source 選擇 <strong>Deploy from a branch</strong> &rarr; 分支選 <code>main</code>、資料夾選 <code>/ (root)</code> &rarr; 點擊 <strong>Save</strong>。</p>
+        </div>
+      </div>
+
+      <!-- Step 05 -->
+      <div class="guide-step-card">
+        <div class="step-badge-lg">05</div>
+        <div>
+          <h3 style="margin:0 0 var(--space-xs) 0; font-family:var(--font-headline);">
+            <span class="bi-en">Share Your Live Interactive Web App URL</span>
+            <span class="bi-zh">取得並分享您的線上互動模擬器網址</span>
+          </h3>
+          <p class="bi-block-en">Wait 1–2 minutes for the GitHub Actions build badge to turn green, then refresh the <strong>Pages</strong> settings screen. Your live simulator will be accessible worldwide at: <code>&lt;username&gt;.github.io/housing-abm-simulator/</code>. If updates don't appear immediately after a push, do a hard browser refresh (<code>Ctrl+Shift+R</code> or <code>Cmd+Shift+R</code>).</p>
+          <p class="bi-block-zh">等待約 1–2 分鐘讓 GitHub Actions 完成部署後重新整理 Pages 頁面，即可獲得公開網址：<code>&lt;username&gt;.github.io/housing-abm-simulator/</code>。若日後更新檔案後畫面未即時變動，請按 <code>Ctrl+Shift+R</code>（Mac 為 <code>Cmd+Shift+R</code>）強制清除快取重新載入。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-note">
+    <span>
+      <span class="bi-en">Theoretical Grounding: Housing ABM Specification; Real Interest Rate Hypothesis &amp; Jericho Lead Model (Yiu 2009, 2019, 2021, 2023, 2025, 2026); Endogenous Credit (Ryan-Collins 2019; Justiniano et al. 2015); Supply Elasticity (RBNZ Chadwick et al. 2022; Aastveit &amp; Anundsen 2022).</span>
+      <span class="bi-zh">理論與實證文獻基礎：房屋 ABM 數學規格書；實質利率理論與 Jericho 領先模型（姚松炎 2009–2026）；內生按揭信貸週期（Ryan-Collins 2019；Justiniano 等 2015）；供應彈性實證（紐西蘭央行 2022；Aastveit &amp; Anundsen 2022）。</span>
+    </span>
+    <span>CALIBRATED BASELINE: N_H = 1,000 · S_0 = 1,020 · P_0 = $650k</span>
+  </footer>
+
+</div>
+
+<api-shim></api-shim>
+<script>
+// =========================================================================
+// 1. STATE & CONSTANTS
+// =========================================================================
+const DEFAULT_PARAMS = {
+  i: 4.5,
+  pi: 2.5,
+  rp: 1.0,
+  spread: 2.0,
+  income: 100000,
+  lag: 18,
+  eta: 0.08,
+  alpha: 0.45,
+  tax: 0.5,
+  shockMode: 'month12',
+  publicShock: false,
+  preset: 'baseline',
+  inspectTick: 24,
+  seed: 20261210,
+  lang: 'bilingual',
+  activeTab: 1
+};
+
+let appState = Object.assign({}, DEFAULT_PARAMS);
+let simHistory = [];
+let charts = { rates: null, jericho: null, ratios: null };
+let saveTimer = null;
+
+// Deterministic PRNG (Mulberry32)
+function createRng(seed) {
+  let a = seed >>> 0;
+  return function() {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Box-Muller normal deviate
+function randNorm(rng) {
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+// Helper to read CSS token colors
+function getToken(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function fmtCurrency(num) {
+  return '$' + Math.round(num).toLocaleString('en-US');
+}
+
+// =========================================================================
+// 2. CORE AGENT-BASED HOUSING MARKET SIMULATION (72 MONTHS, 1,000 HOUSEHOLDS)
+// =========================================================================
+function computeBorrowingLimit(income, nominalRatePct, spreadPct, theta) {
+  const im = Math.max(0.00005, (nominalRatePct + spreadPct) / 100 / 12);
+  const monthlyCap = theta * (income / 12);
+  const annuityFactor = (1 - Math.pow(1 + im, -360)) / im;
+  return monthlyCap * annuityFactor;
+}
+
+function computeFhbDcf(rent, rRealPct, maintPct, gePct) {
+  const rDec = rRealPct / 100;
+  const denom = Math.max(0.012, rDec + maintPct / 100 - gePct / 100);
+  return rent / denom;
+}
+
+function computeInvDcf(rent, prevPrice, rRealPct, spreadPct, taxPct, gePct) {
+  const rDec = rRealPct / 100;
+  const spDec = spreadPct / 100;
+  const txDec = taxPct / 100;
+  const geDec = gePct / 100;
+  const gamma = 0.55;
+  const numer = rent * (1 - txDec) + gamma * prevPrice * geDec;
+  const denom = Math.max(0.015, rDec + spDec + txDec);
+  return Math.max(0, numer / denom);
+}
+
+function runAbmSimulation() {
+  const rng = createRng(appState.seed);
+  const TOTAL_MONTHS = 72;
+  const THETA = 0.35;
+  const DELTA_FHB = 0.20;
+  const DELTA_INV = 0.30;
+  const MAINT_PCT = 1.0;
+  const V_STAR = 0.03;
+  const KAPPA_RENT = 0.35;
+  const MU_ANNUAL = 0.012;
+  const C_0 = 565000;
+  const G_FUND = 2.0; // % annual fundamental growth
+
+  // Generate 1,000 heterogeneous households (600 OO, 300 Renter/FHB, 100 Inv)
+  const agents = [];
+  for (let idx = 0; idx < 1000; idx++) {
+    const role = idx < 600 ? 'OO' : (idx < 900 ? 'FHB' : 'INV');
+    const zIncome = randNorm(rng);
+    const incomeMult = Math.exp(0.45 * zIncome);
+    const wealthMult = role === 'INV'
+      ? (1.9 + 1.8 * rng())
+      : (0.9 + 1.3 * rng());
+    agents.push({
+      id: idx,
+      role: role,
+      incomeMult: incomeMult,
+      wealthMult: wealthMult,
+      propensity: 0.75 + 0.5 * rng()
+    });
+  }
+
+  // Initial state
+  let P_t = 650000;
+  let R_t = 28600;
+  let S_t = 1020;
+  let N_H = 1000;
+  let C_t = C_0;
+  const startsQueue = new Array(TOTAL_MONTHS + 48).fill(0);
+  // Seed initial steady construction pipeline
+  for (let q = 0; q < 48; q++) startsQueue[q] = 1.0;
+
+  // Pre-seed 12 months of baseline price & mortgage history so YoY % works cleanly from t=0
+  let baseM = 10.5;
+  const prePrices = new Array(12).fill(650000);
+  let preM = new Array(12).fill(baseM);
+
+  // Active unsold listings pool
+  let listings = [];
+  for (let l = 0; l < 25; l++) {
+    listings.push({ askMult: 0.96 + 0.09 * rng(), mom: Math.floor(rng() * 3) });
+  }
+
+  // Pipeline buffer for contract-to-settlement lag (Jericho 2-6 month transmission)
+  const clearingPipeline = [650000, 650000, 650000];
+
+  const history = [];
+
+  for (let t = 0; t <= TOTAL_MONTHS; t++) {
+    const shockActive = (appState.shockMode === 'month0') || (t >= 12);
+    const cur_i = shockActive ? appState.i : 4.5;
+    const cur_pi = shockActive ? appState.pi : 2.5;
+    const cur_rp = shockActive ? appState.rp : 1.0;
+    const cur_spread = shockActive ? appState.spread : 2.0;
+    const cur_income = shockActive ? appState.income : 100000;
+    const cur_lag = appState.lag;
+    const cur_eta = appState.eta;
+    const cur_alpha = appState.alpha;
+    const cur_tax = shockActive ? appState.tax : 0.5;
+
+    const r_real = cur_i - cur_pi + cur_rp;
+    const i_mort = cur_i + cur_spread;
+
+    // 12-month trailing price growth
+    const P_12ago = t >= 12 ? history[t - 12].price : prePrices[t];
+    const trailingP_growth = ((P_t - P_12ago) / P_12ago) * 100;
+    const g_e = Math.max(-7.5, Math.min(10.0, cur_alpha * trailingP_growth + (1 - cur_alpha) * G_FUND));
+
+    // User cost % for FHB
+    const userCostPct = Math.max(1.2, r_real + MAINT_PCT - g_e);
+
+    // Demographics & Vacancy & Rent
+    if (t > 0) {
+      N_H = N_H * (1 + MU_ANNUAL / 12);
+      C_t = C_t * (1 + (cur_pi / 100) / 12);
+      // Exogenous +10% public housing shock at month 24 if enabled
+      if (appState.publicShock && t === 24) {
+        S_t = S_t + 102;
+      }
+    }
+    const v_t = (S_t - N_H) / S_t;
+    if (t > 0) {
+      R_t = R_t * (1 + (KAPPA_RENT / 12) * (V_STAR - v_t));
+    }
+
+    // Active buyers in tick t (Renters/FHBs + Investors)
+    const activeBids = [];
+    let totalMortgageDemand = 0;
+
+    for (let k = 0; k < agents.length; k++) {
+      const ag = agents[k];
+      if (ag.role === 'OO') continue;
+      const sampleRate = ag.role === 'FHB' ? 0.095 : 0.14;
+
+      const Y_i = cur_income * ag.incomeMult;
+      const W_i = Y_i * ag.wealthMult;
+      const delta_i = ag.role === 'FHB' ? DELTA_FHB : DELTA_INV;
+
+      const L_i = computeBorrowingLimit(Y_i, cur_i, cur_spread, THETA);
+      const B_max = Math.min(W_i / delta_i, W_i + L_i);
+      const V_i = ag.role === 'FHB'
+        ? computeFhbDcf(R_t, r_real, MAINT_PCT, g_e)
+        : computeInvDcf(R_t, P_t, r_real, cur_spread, cur_tax, g_e);
+
+      const B_i = Math.min(B_max, V_i) * (0.94 + 0.12 * ag.propensity);
+
+      // Integrate expected demand across all 400 heterogeneous agents (eliminates sampling jitter on M_demand)
+      if (B_i >= P_t * 0.68) {
+        const loanNeeded = Math.max(0, Math.min(L_i, B_i - W_i));
+        const valuationAppeal = Math.max(0.45, Math.min(1.85, V_i / P_t));
+        totalMortgageDemand += sampleRate * (loanNeeded / 1e6) * valuationAppeal;
+      }
+
+      if (rng() <= sampleRate && B_i >= P_t * 0.72) {
+        activeBids.push(B_i);
+      }
+    }
+
+    if (t === 0) {
+      baseM = totalMortgageDemand > 0 ? totalMortgageDemand : 10.5;
+      preM = new Array(12).fill(baseM);
+    }
+
+    // Double Auction Market Clearing
+    const targetListings = Math.max(15, Math.round(0.025 * S_t));
+    while (listings.length < targetListings) {
+      listings.push({ askMult: 0.96 + 0.10 * rng(), mom: 0 });
+    }
+
+    activeBids.sort((a, b) => b - a);
+    const clearedPrices = [];
+    const remainingListings = [];
+    let bidIdx = 0;
+
+    // Sort listings lowest ask first to match highest bids naturally
+    listings.sort((a, b) => a.askMult - b.askMult);
+    for (let j = 0; j < listings.length; j++) {
+      const lst = listings[j];
+      const askPrice = P_t * lst.askMult * (1 - 0.015 * lst.mom);
+      if (bidIdx < activeBids.length && activeBids[bidIdx] >= askPrice) {
+        const clearingP = (askPrice + activeBids[bidIdx]) / 2;
+        clearedPrices.push(clearingP);
+        bidIdx++;
+      } else {
+        lst.mom += 1;
+        if (lst.mom < 6) remainingListings.push(lst);
+      }
+    }
+    listings = remainingListings;
+
+    let auctionMedianP = P_t;
+    if (clearedPrices.length > 0) {
+      clearedPrices.sort((a, b) => a - b);
+      const mid = Math.floor(clearedPrices.length / 2);
+      auctionMedianP = clearedPrices.length % 2 === 0
+        ? (clearedPrices[mid - 1] + clearedPrices[mid]) / 2
+        : clearedPrices[mid];
+    } else {
+      // Low liquidity slight decay
+      auctionMedianP = P_t * 0.996;
+    }
+
+    // Settlement & Valuation Conveyor Lag (produces authentic 2-6 month Jericho transmission)
+    if (t > 0) {
+      clearingPipeline.push(auctionMedianP);
+      if (clearingPipeline.length > 4) clearingPipeline.shift();
+      const settledTarget = clearingPipeline.reduce((acc, v) => acc + v, 0) / clearingPipeline.length;
+      // Smooth partial adjustment reflecting conveyance/registry lag
+      P_t = 0.62 * P_t + 0.38 * settledTarget;
+    }
+
+    // Developer Tobin's Q & Construction Lag
+    const Q_t = P_t / C_t;
+    const monthlyStarts = Q_t > 1.15 ? (cur_eta * (Q_t - 1.15) * S_t) / 12 : 0;
+    startsQueue[t + cur_lag] = (startsQueue[t + cur_lag] || 0) + monthlyStarts;
+    const completions = startsQueue[t] || 0;
+    if (t > 0) {
+      S_t = S_t + completions;
+    }
+
+    // Representative Micro-Agents at tick t
+    const fhbRep = computeAgentSnapshot('FHB', 1.12 * cur_income, 1.75 * cur_income, cur_i, cur_spread, r_real, MAINT_PCT, g_e, R_t, P_t, cur_tax);
+    const invRep = computeAgentSnapshot('INV', 1.55 * cur_income, 3.40 * cur_income, cur_i, cur_spread, r_real, MAINT_PCT, g_e, R_t, P_t, cur_tax);
+
+    // YoY % calculations
+    const M_12ago = t >= 12 ? history[t - 12].mDemand : preM[t];
+    const mDemandYoY = ((totalMortgageDemand - M_12ago) / M_12ago) * 100;
+    const priceYoY = ((P_t - P_12ago) / P_12ago) * 100;
+
+    history.push({
+      t: t,
+      price: P_t,
+      hpi: (P_t / 650000) * 100,
+      rent: R_t,
+      stock: S_t,
+      households: N_H,
+      vacancyPct: v_t * 100,
+      rReal: r_real,
+      iNominal: cur_i,
+      iMort: i_mort,
+      userCostPct: userCostPct,
+      gE: g_e,
+      mDemand: totalMortgageDemand,
+      mDemandIdx: (totalMortgageDemand / baseM) * 100,
+      mDemandYoY: mDemandYoY,
+      priceYoY: priceYoY,
+      piRatio: P_t / cur_income,
+      capRatePct: (R_t / P_t) * 100,
+      tobinQ: Q_t,
+      starts: monthlyStarts,
+      clearedCount: clearedPrices.length,
+      listingsCount: targetListings,
+      fhbRep: fhbRep,
+      invRep: invRep
+    });
+  }
+
+  // Smooth mDemand slightly (2-month moving average to remove Monte Carlo tick noise while preserving lead!)
+  for (let t = 0; t < history.length; t++) {
+    const prev = t > 0 ? history[t - 1].mDemand : history[t].mDemand;
+    const sm = 0.65 * history[t].mDemand + 0.35 * prev;
+    history[t].mDemandSmooth = sm;
+    const sm12 = t >= 12 ? history[t - 12].mDemandSmooth : baseM;
+    history[t].mDemandYoY = ((sm - sm12) / sm12) * 100;
+  }
+
+  simHistory = history;
+}
+
+function computeAgentSnapshot(role, Y_i, W_i, cur_i, cur_spread, r_real, maintPct, g_e, R_t, P_t, cur_tax) {
+  const delta = role === 'FHB' ? 0.20 : 0.30;
+  const L_i = computeBorrowingLimit(Y_i, cur_i, cur_spread, 0.35);
+  const depositCap = W_i / delta;
+  const serviceCap = W_i + L_i;
+  const B_max = Math.min(depositCap, serviceCap);
+  const V_i = role === 'FHB'
+    ? computeFhbDcf(R_t, r_real, maintPct, g_e)
+    : computeInvDcf(R_t, P_t, r_real, cur_spread, cur_tax, g_e);
+  const B_i = Math.min(B_max, V_i);
+
+  let binding = 'val';
+  if (B_max < V_i) {
+    binding = depositCap < serviceCap ? 'lvr' : 'dsr';
+  }
+  return {
+    income: Y_i,
+    wealth: W_i,
+    delta: delta,
+    loanLimit: L_i,
+    bMax: B_max,
+    dcfVal: V_i,
+    finalBid: B_i,
+    binding: binding
+  };
+}
+
+// Compute optimal Jericho Lead-Lag cross-correlation (k = 1..6 months)
+function computeJerichoLeadLag() {
+  if (simHistory.length < 24) return { bestLag: 3, bestCorr: 0 };
+  const start = 12;
+  let bestLag = 3;
+  let bestCorr = -1;
+
+  for (let lag = 1; lag <= 6; lag++) {
+    const x = [];
+    const y = [];
+    for (let t = start; t < simHistory.length - lag; t++) {
+      x.push(simHistory[t].mDemandYoY);
+      y.push(simHistory[t + lag].priceYoY);
+    }
+    const corr = pearsonCorr(x, y);
+    if (corr > bestCorr) {
+      bestCorr = corr;
+      bestLag = lag;
+    }
+  }
+  if (!isFinite(bestCorr) || bestCorr < 0) bestCorr = 0.0;
+  return { bestLag, bestCorr };
+}
+
+function pearsonCorr(x, y) {
+  const n = x.length;
+  if (n < 3) return 0;
+  let sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) { sx += x[i]; sy += y[i]; }
+  const mx = sx / n, my = sy / n;
+  let num = 0, dx2 = 0, dy2 = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = x[i] - mx;
+    const dy = y[i] - my;
+    num += dx * dy;
+    dx2 += dx * dx;
+    dy2 += dy * dy;
+  }
+  const den = Math.sqrt(dx2 * dy2);
+  return den === 0 ? 0 : num / den;
+}
+
+// =========================================================================
+// 3. UI RENDERING & CHART UPDATES
+// =========================================================================
+function updateAllUI() {
+  runAbmSimulation();
+  updateDerivedStrip();
+  updateKpis();
+  updateMicroAgentPanel();
+  updateCharts();
+  scheduleSaveState();
+}
+
+function updateDerivedStrip() {
+  const rReal = appState.i - appState.pi + appState.rp;
+  const iMort = appState.i + appState.spread;
+  const elReal = document.getElementById('derived-real');
+  const elMort = document.getElementById('derived-mort');
+  if (elReal) elReal.textContent = rReal.toFixed(2) + '%';
+  if (elMort) elMort.textContent = iMort.toFixed(2) + '%';
+}
+
+function updateKpis() {
+  const last = simHistory[simHistory.length - 1];
+  if (!last) return;
+
+  const elM = document.getElementById('kpi-month-1');
+  if (elM) elM.textContent = String(last.t);
+
+  const elP = document.getElementById('kpi-price');
+  if (elP) elP.textContent = fmtCurrency(last.price);
+
+  const pct0 = ((last.price - 650000) / 650000) * 100;
+  const sign = pct0 >= 0 ? '+' : '';
+  const elPD = document.getElementById('kpi-price-delta');
+  if (elPD) {
+    elPD.textContent = `HPI ${last.hpi.toFixed(1)} · ${sign}${pct0.toFixed(1)}% vs t=0`;
+    elPD.className = 'kpi-sub ' + (pct0 > 1 ? 'pos' : (pct0 < -1 ? 'neg' : ''));
+  }
+
+  const elR = document.getElementById('kpi-real-rate');
+  if (elR) elR.textContent = last.rReal.toFixed(2) + '%';
+
+  const elMR = document.getElementById('kpi-mortgage-rate');
+  if (elMR) {
+    elMR.textContent = `Mortgage: ${last.iMort.toFixed(2)}% · User Cost: ${last.userCostPct.toFixed(2)}%`;
+    elMR.className = 'kpi-sub ' + (last.rReal < 0 ? 'warn' : '');
+  }
+
+  const { bestLag, bestCorr } = computeJerichoLeadLag();
+  const elJL = document.getElementById('kpi-jericho-lag');
+  const elJC = document.getElementById('kpi-jericho-corr');
+  const elBadge = document.getElementById('chart2-lead-badge');
+  if (elJL) elJL.textContent = appState.lang === 'zh' ? `領先 ${bestLag} 個月` : `${bestLag} mo lead`;
+  if (elJC) elJC.textContent = `r = ${bestCorr.toFixed(2)} · M_YoY ${last.mDemandYoY >= 0 ? '+' : ''}${last.mDemandYoY.toFixed(1)}%`;
+  if (elBadge) {
+    elBadge.textContent = appState.lang === 'zh'
+      ? `領先指標: ${bestLag} 個月 (r = ${bestCorr.toFixed(2)})`
+      : `LEAD: ${bestLag} MONTHS (r = ${bestCorr.toFixed(2)})`;
+  }
+
+  const elPI = document.getElementById('kpi-pi-ratio');
+  const elCap = document.getElementById('kpi-cap-rate');
+  if (elPI) elPI.textContent = last.piRatio.toFixed(2) + 'x';
+  if (elCap) elCap.textContent = `Gross Yield: ${last.capRatePct.toFixed(2)}% · Vac: ${last.vacancyPct.toFixed(1)}%`;
+}
+
+function bindingText(code) {
+  if (code === 'dsr') {
+    return appState.lang === 'zh' ? '受限因素：供款入息比 (DSR)' :
+           appState.lang === 'bilingual' ? 'Binding: DSR Cash-Flow Limit / 供款入息上限' :
+           'Binding: DSR Cash-Flow Limit';
+  }
+  if (code === 'lvr') {
+    return appState.lang === 'zh' ? '受限因素：首期成數 (LVR)' :
+           appState.lang === 'bilingual' ? 'Binding: Deposit LVR Cap / 首期成數限制' :
+           'Binding: Deposit LVR Cap';
+  }
+  return appState.lang === 'zh' ? '受限因素：實質利率 DCF 估值' :
+         appState.lang === 'bilingual' ? 'Binding: Real-Rate DCF Valuation / 實質利率估值' :
+         'Binding: Real-Rate DCF Valuation';
+}
+
+function updateMicroAgentPanel() {
+  const t = Math.max(0, Math.min(simHistory.length - 1, Number(appState.inspectTick)));
+  const row = simHistory[t];
+  if (!row) return;
+
+  const badge = document.getElementById('inspect-tick-badge');
+  if (badge) badge.textContent = `t = ${t}m`;
+
+  const f = row.fhbRep;
+  const inv = row.invRep;
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('fhb-profile-sub', `Y_i = ${fmtCurrency(f.income)} · Cash W_i = ${fmtCurrency(f.wealth)} · δ = 20%`);
+  setTxt('fhb-loan-val', fmtCurrency(f.loanLimit));
+  setTxt('fhb-bmax-val', fmtCurrency(f.bMax));
+  setTxt('fhb-dcf-val', fmtCurrency(f.dcfVal));
+  setTxt('fhb-bid-val', fmtCurrency(f.finalBid));
+  setTxt('fhb-binding-tag', bindingText(f.binding));
+
+  setTxt('inv-profile-sub', `Y_i = ${fmtCurrency(inv.income)} · Cash W_i = ${fmtCurrency(inv.wealth)} · δ = 30%`);
+  setTxt('inv-loan-val', fmtCurrency(inv.loanLimit));
+  setTxt('inv-bmax-val', fmtCurrency(inv.bMax));
+  setTxt('inv-dcf-val', fmtCurrency(inv.dcfVal));
+  setTxt('inv-bid-val', fmtCurrency(inv.finalBid));
+  setTxt('inv-binding-tag', bindingText(inv.binding));
+
+  setTxt('snapshot-regime-label', `Tick t = ${t}m · P_t = ${fmtCurrency(row.price)} · g_e = ${row.gE >= 0 ? '+' : ''}${row.gE.toFixed(2)}%/yr`);
+  setTxt('snap-cleared', `${row.clearedCount} / ${row.listingsCount}`);
+  setTxt('snap-mdemand', `$${row.mDemandSmooth.toFixed(1)}M`);
+  setTxt('snap-tobinq', row.tobinQ.toFixed(2));
+  setTxt('snap-stock', `${Math.round(row.stock).toLocaleString('en-US')} (+${row.starts.toFixed(1)})`);
+}
+
+function updateCharts() {
+  if (typeof Chart === 'undefined') return;
+  const labels = simHistory.map(d => `M${d.t}`);
+  const c1 = getToken('--data-1');
+  const c2 = getToken('--data-2');
+  const c3 = getToken('--data-3');
+  const c4 = getToken('--data-4');
+  const cGrid = getToken('--outline-variant');
+  const cText = getToken('--on-surface-variant');
+  const fontMono = getToken('--font-label');
+
+  const isZh = appState.lang === 'zh';
+
+  // Chart 1: Rates
+  const ctxRates = document.getElementById('chart-rates');
+  if (ctxRates) {
+    if (charts.rates) charts.rates.destroy();
+    charts.rates = new Chart(ctxRates, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: isZh ? '實質利率 r_real (%)' : 'Real Rate r_real (%)',
+            data: simHistory.map(d => Number(d.rReal.toFixed(2))),
+            borderColor: c1,
+            backgroundColor: c1,
+            borderWidth: 2.8,
+            pointRadius: 0,
+            tension: 0.15
+          },
+          {
+            label: isZh ? '名義利率 i (%)' : 'Nominal Rate i (%)',
+            data: simHistory.map(d => Number(d.iNominal.toFixed(2))),
+            borderColor: c2,
+            borderDash: [5, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.15
+          },
+          {
+            label: isZh ? '買家用戶成本 (%)' : 'FHB User Cost (%)',
+            data: simHistory.map(d => Number(d.userCostPct.toFixed(2))),
+            borderColor: c3,
+            borderWidth: 1.8,
+            pointRadius: 0,
+            tension: 0.25
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { font: { family: fontMono, size: 11 }, color: cText } }
+        },
+        scales: {
+          x: { ticks: { maxTicksLimit: 9, font: { family: fontMono, size: 10 }, color: cText }, grid: { display: false } },
+          y: {
+            ticks: { callback: v => v + '%', font: { family: fontMono, size: 10 }, color: cText },
+            grid: { color: cGrid }
+          }
+        }
+      }
+    });
+  }
+
+  // Chart 2: Jericho Lead-Lag (Mortgage Demand YoY vs House Price YoY)
+  const ctxJericho = document.getElementById('chart-jericho');
+  if (ctxJericho) {
+    if (charts.jericho) charts.jericho.destroy();
+    charts.jericho = new Chart(ctxJericho, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: isZh ? '按揭需求總量按年變化 M_demand (YoY %)' : 'Mortgage Demand M_demand (YoY %)',
+            data: simHistory.map(d => Number(d.mDemandYoY.toFixed(2))),
+            borderColor: c1,
+            backgroundColor: c1,
+            borderWidth: 3,
+            pointRadius: 0,
+            tension: 0.25,
+            yAxisID: 'y'
+          },
+          {
+            label: isZh ? '中位樓價指數按年變化 P_t (YoY %)' : 'House Price Index P_t (YoY %)',
+            data: simHistory.map(d => Number(d.priceYoY.toFixed(2))),
+            borderColor: c2,
+            backgroundColor: c2,
+            borderDash: [6, 4],
+            borderWidth: 2.6,
+            pointRadius: 0,
+            tension: 0.25,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { font: { family: fontMono, size: 11 }, color: cText } }
+        },
+        scales: {
+          x: { ticks: { maxTicksLimit: 12, font: { family: fontMono, size: 10 }, color: cText }, grid: { display: false } },
+          y: {
+            type: 'linear',
+            position: 'left',
+            title: { display: true, text: isZh ? '按揭需求 YoY %' : 'M_demand YoY %', font: { family: fontMono, size: 10 }, color: c1 },
+            ticks: { callback: v => v + '%', font: { family: fontMono, size: 10 }, color: c1 },
+            grid: { color: cGrid }
+          },
+          y1: {
+            type: 'linear',
+            position: 'right',
+            title: { display: true, text: isZh ? '樓價 P_t YoY %' : 'House Price YoY %', font: { family: fontMono, size: 10 }, color: c2 },
+            ticks: { callback: v => v + '%', font: { family: fontMono, size: 10 }, color: c2 },
+            grid: { drawOnChartArea: false }
+          }
+        }
+      }
+    });
+  }
+
+  // Chart 3: Price-to-Income & Cap Rate
+  const ctxRatios = document.getElementById('chart-ratios');
+  if (ctxRatios) {
+    if (charts.ratios) charts.ratios.destroy();
+    charts.ratios = new Chart(ctxRatios, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: isZh ? '樓價入息比 (P_t / Y_t)' : 'Price-to-Income Ratio (x)',
+            data: simHistory.map(d => Number(d.piRatio.toFixed(2))),
+            borderColor: c4,
+            borderWidth: 2.6,
+            pointRadius: 0,
+            tension: 0.25,
+            yAxisID: 'y'
+          },
+          {
+            label: isZh ? '總租金回報率 Cap Rate (%)' : 'Gross Rental Cap Rate (%)',
+            data: simHistory.map(d => Number(d.capRatePct.toFixed(2))),
+            borderColor: c3,
+            borderDash: [4, 3],
+            borderWidth: 2.2,
+            pointRadius: 0,
+            tension: 0.25,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { font: { family: fontMono, size: 11 }, color: cText } }
+        },
+        scales: {
+          x: { ticks: { maxTicksLimit: 9, font: { family: fontMono, size: 10 }, color: cText }, grid: { display: false } },
+          y: {
+            type: 'linear',
+            position: 'left',
+            ticks: { callback: v => v + 'x', font: { family: fontMono, size: 10 }, color: c4 },
+            grid: { color: cGrid }
+          },
+          y1: {
+            type: 'linear',
+            position: 'right',
+            ticks: { callback: v => v + '%', font: { family: fontMono, size: 10 }, color: c3 },
+            grid: { drawOnChartArea: false }
+          }
+        }
+      }
+    });
+  }
+}
+
+// =========================================================================
+// 4. EVENT HANDLERS (HOISTED FUNCTIONS)
+// =========================================================================
+function switchTab(tabNum) {
+  appState.activeTab = tabNum;
+  for (let n = 1; n <= 4; n++) {
+    const btn = document.getElementById('tab-btn-' + n);
+    const panel = document.getElementById('tab-panel-' + n);
+    if (btn) {
+      btn.classList.toggle('active', n === tabNum);
+      btn.setAttribute('aria-selected', n === tabNum ? 'true' : 'false');
+    }
+    if (panel) {
+      panel.classList.toggle('active', n === tabNum);
+    }
+  }
+  if (tabNum === 1) {
+    setTimeout(function() { updateCharts(); }, 30);
+  }
+  scheduleSaveState();
+}
+
+function setLanguage(lang) {
+  appState.lang = lang;
+  document.body.setAttribute('data-lang', lang);
+  const map = { en: 'lang-en', zh: 'lang-zh', bilingual: 'lang-bi' };
+  Object.keys(map).forEach(function(k) {
+    const btn = document.getElementById(map[k]);
+    if (btn) btn.classList.toggle('active', k === lang);
+  });
+  updateKpis();
+  updateMicroAgentPanel();
+  updateCharts();
+  scheduleSaveState();
+}
+
+// Dedicated dual-input sync handlers (prevents slider snap-back)
+function syncFromSlider(key, val) {
+  const num = parseFloat(val);
+  if (isNaN(num)) return;
+  appState[key] = num;
+  appState.preset = 'custom';
+  clearPresetHighlight();
+  const inp = document.getElementById('input-' + key);
+  if (inp) inp.value = String(num);
+  updateAllUI();
+}
+
+function syncFromNumber(key, val) {
+  const num = parseFloat(val);
+  if (isNaN(num)) return;
+  const sld = document.getElementById('slider-' + key);
+  if (sld) {
+    const min = parseFloat(sld.min);
+    const max = parseFloat(sld.max);
+    const clamped = Math.max(min, Math.min(max, num));
+    appState[key] = clamped;
+    sld.value = String(clamped);
+  } else {
+    appState[key] = num;
+  }
+  appState.preset = 'custom';
+  clearPresetHighlight();
+  updateAllUI();
+}
+
+function clearPresetHighlight() {
+  ['baseline', 'neg_real', 'tightening', 'tight_zoning', 'elastic_zoning'].forEach(function(id) {
+    const el = document.getElementById('preset-' + id.replace('_', '-'));
+    if (el) el.classList.remove('active');
+  });
+}
+
+function applyPreset(name) {
+  appState.preset = name;
+  const presets = {
+    baseline:       { i: 4.5, pi: 2.5, rp: 1.0, spread: 2.0, income: 100000, lag: 18, eta: 0.08, alpha: 0.45, tax: 0.5, shockMode: 'month12' },
+    neg_real:       { i: 1.5, pi: 4.0, rp: 1.0, spread: 1.5, income: 100000, lag: 18, eta: 0.08, alpha: 0.70, tax: 0.25, shockMode: 'month12' },
+    tightening:     { i: 6.5, pi: 2.5, rp: 1.5, spread: 2.25, income: 100000, lag: 18, eta: 0.08, alpha: 0.45, tax: 1.0, shockMode: 'month12' },
+    tight_zoning:   { i: 2.0, pi: 3.5, rp: 1.0, spread: 1.75, income: 100000, lag: 24, eta: 0.02, alpha: 0.55, tax: 0.5, shockMode: 'month12' },
+    elastic_zoning: { i: 2.0, pi: 3.5, rp: 1.0, spread: 1.75, income: 100000, lag: 9,  eta: 0.18, alpha: 0.55, tax: 0.5, shockMode: 'month12' }
+  };
+  const p = presets[name];
+  if (!p) return;
+  Object.assign(appState, p);
+  syncAllControlInputs();
+
+  clearPresetHighlight();
+  const btn = document.getElementById('preset-' + name.replace('_', '-'));
+  if (btn) btn.classList.add('active');
+
+  updateAllUI();
+}
+
+function syncAllControlInputs() {
+  const keys = ['i', 'pi', 'rp', 'spread', 'income', 'lag', 'eta', 'alpha', 'tax'];
+  keys.forEach(function(k) {
+    const sld = document.getElementById('slider-' + k);
+    const inp = document.getElementById('input-' + k);
+    if (sld) sld.value = String(appState[k]);
+    if (inp) inp.value = String(appState[k]);
+  });
+  const sm = document.getElementById('shock-mode-select');
+  if (sm) sm.value = appState.shockMode;
+  const tSld = document.getElementById('slider-tick');
+  if (tSld) tSld.value = String(appState.inspectTick);
+  updatePublicShockButton();
+}
+
+function updatePublicShockButton() {
+  const en = document.getElementById('public-shock-label-en');
+  const zh = document.getElementById('public-shock-label-zh');
+  if (en) en.textContent = appState.publicShock ? '+10% Public Supply Shock (On @ M24)' : '+10% Public Supply Shock (Off)';
+  if (zh) zh.textContent = appState.publicShock ? '外生公營房屋 +10% (第24月開啟)' : '外生公營房屋 +10% (關)';
+}
+
+function togglePublicShock() {
+  appState.publicShock = !appState.publicShock;
+  updatePublicShockButton();
+  updateAllUI();
+}
+
+function onShockModeChange(val) {
+  appState.shockMode = val;
+  updateAllUI();
+}
+
+function onTickScrub(val) {
+  appState.inspectTick = parseInt(val, 10) || 0;
+  updateMicroAgentPanel();
+  scheduleSaveState();
+}
+
+function reseedSimulation() {
+  appState.seed = (appState.seed + 7919) % 9999999;
+  updateAllUI();
+}
+
+function handleResetClick(btn) {
+  if (btn.dataset.armed !== 'true') {
+    btn.dataset.armed = 'true';
+    btn.innerHTML = `<span class="bi-en">Confirm Reset</span><span class="bi-zh">確認重設</span>`;
+    setTimeout(function() {
+      if (btn.dataset.armed === 'true') {
+        btn.dataset.armed = 'false';
+        btn.innerHTML = `<i data-lucide="rotate-ccw" style="width:14px;height:14px;" aria-hidden="true"></i><span class="bi-en">Reset</span><span class="bi-zh">重設</span>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+    }, 3500);
+    return;
+  }
+  btn.dataset.armed = 'false';
+  btn.innerHTML = `<i data-lucide="rotate-ccw" style="width:14px;height:14px;" aria-hidden="true"></i><span class="bi-en">Reset</span><span class="bi-zh">重設</span>`;
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  const keepLang = appState.lang;
+  const keepTab = appState.activeTab;
+  appState = Object.assign({}, DEFAULT_PARAMS, { lang: keepLang, activeTab: keepTab });
+  syncAllControlInputs();
+  clearPresetHighlight();
+  const bBtn = document.getElementById('preset-baseline');
+  if (bBtn) bBtn.classList.add('active');
+  updateAllUI();
+}
+
+function exportSimulationCsv() {
+  const header = 'Month,Median_Price,HPI,Real_Rate_Pct,Nominal_Rate_Pct,User_Cost_Pct,Mortgage_Demand_M,Mortgage_Demand_YoY_Pct,Price_YoY_Pct,Price_to_Income,Cap_Rate_Pct,Vacancy_Pct,Stock,Tobin_Q\n';
+  const rows = simHistory.map(function(d) {
+    return [
+      d.t,
+      Math.round(d.price),
+      d.hpi.toFixed(2),
+      d.rReal.toFixed(2),
+      d.iNominal.toFixed(2),
+      d.userCostPct.toFixed(2),
+      d.mDemandSmooth.toFixed(2),
+      d.mDemandYoY.toFixed(2),
+      d.priceYoY.toFixed(2),
+      d.piRatio.toFixed(2),
+      d.capRatePct.toFixed(2),
+      d.vacancyPct.toFixed(2),
+      Math.round(d.stock),
+      d.tobinQ.toFixed(3)
+    ].join(',');
+  }).join('\n');
+  const csv = header + rows;
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+    window.notebookAppApi.triggerFileDownload({
+      content: csv,
+      contentType: 'text/csv',
+      encoding: 'UTF-8',
+      filename: 'housing_abm_simulation.csv'
+    });
+  } else {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'housing_abm_simulation.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+}
+
+// =========================================================================
+// 5. PYTHON (MESA) SOURCE CODE CONTENT & ACTIONS
+// =========================================================================
+const PYTHON_MESA_SOURCE = `"""
+Agent-Based Housing Market Simulator (ABM)
+Real Interest Rate Theory & Demand-Side Jericho Lead Model
+Framework: Mesa (2.x/3.x compatible), NumPy, Pandas, Matplotlib
+"""
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import mesa
+
+
+class BuyerAgent(mesa.Agent):
+    """
+    Heterogeneous household or investor agent submitting sealed bids
+    bounded by DSR annuity borrowing capacity, LVR deposit cap, and
+    real-interest-rate User Cost DCF valuation.
+    """
+
+    def __init__(self, model, role: str, income: float, wealth: float):
+        super().__init__(model)
+        self.role = role  # 'FHB' or 'INV'
+        self.income = income
+        self.wealth = wealth
+        self.delta = 0.20 if role == "FHB" else 0.30
+        self.last_bid = 0.0
+        self.last_loan_demand = 0.0
+
+    def calc_borrowing_limit(self) -> float:
+        i_m = max(1e-5, (self.model.i_nom + self.model.spread) / 12.0)
+        n = 360  # 30-year mortgage term
+        monthly_pmt_cap = self.model.theta * (self.income / 12.0)
+        return (monthly_pmt_cap / i_m) * (1.0 - (1.0 + i_m) ** (-n))
+
+    def calc_valuation(self, expected_growth: float) -> float:
+        r_real = self.model.real_interest_rate
+        rent = self.model.rent
+        if self.role == "FHB":
+            denom = max(0.012, r_real + self.model.maintenance - expected_growth)
+            return rent / denom
+        else:
+            tau_tax = self.model.investor_tax
+            gamma = 0.55
+            numer = rent * (1.0 - tau_tax) + gamma * self.model.median_price * expected_growth
+            denom = max(0.015, r_real + self.model.spread + tau_tax)
+            return max(0.0, numer / denom)
+
+    def submit_bid(self, expected_growth: float) -> tuple[float, float]:
+        L_i = self.calc_borrowing_limit()
+        B_max = min(self.wealth / self.delta, self.wealth + L_i)
+        V_i = self.calc_valuation(expected_growth)
+        B_i = min(B_max, V_i)
+        self.last_bid = B_i
+        # Demand-side mortgage application if valuation meets market threshold
+        if B_i >= 0.72 * self.model.median_price:
+            loan_req = max(0.0, min(L_i, B_i - self.wealth))
+            appeal = np.clip(V_i / self.model.median_price, 0.45, 1.85)
+            self.last_loan_demand = loan_req * appeal
+        else:
+            self.last_loan_demand = 0.0
+        return B_i, self.last_loan_demand
+
+
+class SellerAgent(mesa.Agent):
+    """Lists discrete housing units with asking price anchored to P_{t-1}."""
+
+    def __init__(self, model, ask_mult: float):
+        super().__init__(model)
+        self.ask_mult = ask_mult
+        self.months_on_market = 0
+
+    def ask_price(self) -> float:
+        decay = 1.0 - self.model.ask_decay * self.months_on_market
+        return self.model.median_price * self.ask_mult * max(0.75, decay)
+
+
+class BankAgent:
+    """
+    Endogenous credit provider validating DSR & LVR constraints and
+    recording aggregate demand-side mortgage originations (M_demand).
+    """
+
+    def __init__(self, model):
+        self.model = model
+        self.monthly_mortgage_demand = 0.0
+
+    def aggregate_demand(self, loan_requests: list[float]) -> float:
+        self.monthly_mortgage_demand = float(np.sum(loan_requests))
+        return self.monthly_mortgage_demand
+
+
+class HousingMarketModel(mesa.Model):
+    """
+    Stock-flow consistent Agent-Based Housing Market Model
+    implementing the Real Interest Rate & Jericho Lead mechanism.
+    """
+
+    def __init__(
+        self,
+        n_households: int = 1000,
+        s_0: float = 1020.0,
+        y_0: float = 100_000.0,
+        p_0: float = 650_000.0,
+        r_0: float = 28_600.0,
+        i_nom: float = 0.045,
+        pi_exp: float = 0.025,
+        risk_premium: float = 0.010,
+        spread: float = 0.020,
+        theta: float = 0.35,
+        construction_lag: int = 18,
+        eta_zoning: float = 0.08,
+        alpha_fomo: float = 0.45,
+        investor_tax: float = 0.005,
+        seed: int = 42,
+    ):
+        super().__init__(seed=seed)
+        self.rng = np.random.default_rng(seed)
+
+        # Macro & policy parameters
+        self.i_nom = i_nom
+        self.pi_exp = pi_exp
+        self.risk_premium = risk_premium
+        self.spread = spread
+        self.theta = theta
+        self.maintenance = 0.010
+        self.construction_lag = construction_lag
+        self.eta_zoning = eta_zoning
+        self.alpha_fomo = alpha_fomo
+        self.investor_tax = investor_tax
+        self.ask_decay = 0.015
+        self.v_star = 0.03
+        self.kappa_rent = 0.35
+        self.mu_pop = 0.012 / 12.0
+
+        # State variables
+        self.n_households = float(n_households)
+        self.stock = float(s_0)
+        self.median_income = y_0
+        self.median_price = p_0
+        self.rent = r_0
+        self.build_cost = 565_000.0
+        self.tick = 0
+
+        self.price_history = [p_0] * 12
+        self.clearing_pipeline = [p_0, p_0, p_0]
+        self.starts_queue = {k: 1.0 for k in range(construction_lag + 12)}
+
+        # Populate BuyerAgents (300 FHBs, 100 Investors; 600 Owner-Occupiers passive)
+        self.buyers: list[BuyerAgent] = []
+        for idx in range(400):
+            role = "FHB" if idx < 300 else "INV"
+            inc = y_0 * np.exp(0.45 * self.rng.normal())
+            w_mult = self.rng.uniform(1.9, 3.7) if role == "INV" else self.rng.uniform(0.9, 2.2)
+            self.buyers.append(BuyerAgent(self, role, inc, inc * w_mult))
+
+        self.listings: list[SellerAgent] = [
+            SellerAgent(self, self.rng.uniform(0.96, 1.06)) for _ in range(25)
+        ]
+        self.bank = BankAgent(self)
+
+        self.datacollector = mesa.DataCollector(
+            model_reporters={
+                "Tick": lambda m: m.tick,
+                "Median_Price": lambda m: m.median_price,
+                "HPI": lambda m: (m.median_price / p_0) * 100.0,
+                "Real_Rate": lambda m: m.real_interest_rate * 100.0,
+                "Nominal_Rate": lambda m: m.i_nom * 100.0,
+                "Mortgage_Demand_M": lambda m: m.bank.monthly_mortgage_demand / 1e6,
+                "Rent": lambda m: m.rent,
+                "Price_to_Income": lambda m: m.median_price / m.median_income,
+                "Cap_Rate_Pct": lambda m: (m.rent / m.median_price) * 100.0,
+                "Vacancy_Pct": lambda m: m.vacancy_rate * 100.0,
+                "Housing_Stock": lambda m: m.stock,
+            }
+        )
+
+    @property
+    def real_interest_rate(self) -> float:
+        return self.i_nom - self.pi_exp + self.risk_premium
+
+    @property
+    def vacancy_rate(self) -> float:
+        return (self.stock - self.n_households) / self.stock
+
+    def expected_price_growth(self) -> float:
+        p_12 = self.price_history[-12]
+        trailing = (self.median_price - p_12) / p_12
+        g_e = self.alpha_fomo * trailing + (1.0 - self.alpha_fomo) * 0.02
+        return float(np.clip(g_e, -0.075, 0.10))
+
+    def step(self):
+        self.tick += 1
+        # 1. Population & Rent adjustment
+        self.n_households *= (1.0 + self.mu_pop)
+        self.build_cost *= (1.0 + self.pi_exp / 12.0)
+        self.rent *= (1.0 + (self.kappa_rent / 12.0) * (self.v_star - self.vacancy_rate))
+
+        # 2. Active Buyer Bids & Mortgage Demand
+        g_e = self.expected_price_growth()
+        bids, loans = [], []
+        for buyer in self.buyers:
+            sample_p = 0.095 if buyer.role == "FHB" else 0.14
+            if self.rng.random() < sample_p:
+                b_i, l_req = buyer.submit_bid(g_e)
+                if l_req > 0:
+                    bids.append(b_i)
+                    loans.append(l_req)
+        self.bank.aggregate_demand(loans)
+
+        # 3. Sealed-Bid Double Auction Market Clearing
+        target_listings = max(15, int(round(0.025 * self.stock)))
+        while len(self.listings) < target_listings:
+            self.listings.append(SellerAgent(self, self.rng.uniform(0.96, 1.06)))
+
+        bids.sort(reverse=True)
+        self.listings.sort(key=lambda s: s.ask_price())
+
+        cleared_prices = []
+        unsold = []
+        b_idx = 0
+        for seller in self.listings:
+            ask = seller.ask_price()
+            if b_idx < len(bids) and bids[b_idx] >= ask:
+                cleared_prices.append(0.5 * (ask + bids[b_idx]))
+                b_idx += 1
+            else:
+                seller.months_on_market += 1
+                if seller.months_on_market < 6:
+                    unsold.append(seller)
+        self.listings = unsold
+
+        auction_median = float(np.median(cleared_prices)) if cleared_prices else self.median_price * 0.996
+        self.clearing_pipeline.append(auction_median)
+        if len(self.clearing_pipeline) > 4:
+            self.clearing_pipeline.pop(0)
+        settled_target = float(np.mean(self.clearing_pipeline))
+        self.median_price = 0.62 * self.median_price + 0.38 * settled_target
+        self.price_history.append(self.median_price)
+
+        # 4. Tobin's Q Supply & Construction Lag
+        tobin_q = self.median_price / self.build_cost
+        starts = (self.eta_zoning * (tobin_q - 1.15) * self.stock / 12.0) if tobin_q > 1.15 else 0.0
+        delivery_tick = self.tick + self.construction_lag
+        self.starts_queue[delivery_tick] = self.starts_queue.get(delivery_tick, 0.0) + starts
+        self.stock += self.starts_queue.pop(self.tick, 0.0)
+
+        self.datacollector.collect(self)
+
+
+def run_jericho_experiment(months: int = 72) -> pd.DataFrame:
+    """Runs a rate-cut shock at Month 12 and verifies the 2-6 month Jericho lead."""
+    model = HousingMarketModel(i_nom=0.045, pi_exp=0.025, risk_premium=0.010)
+    for t in range(months):
+        if t == 12:
+            # Monetary easing shock: nominal rate cut to 1.5%, inflation rises to 4.0%
+            model.i_nom = 0.015
+            model.pi_exp = 0.040
+            model.alpha_fomo = 0.65
+        model.step()
+
+    df = model.datacollector.get_model_vars_dataframe()
+    df["M_YoY_Pct"] = df["Mortgage_Demand_M"].pct_change(12) * 100.0
+    df["P_YoY_Pct"] = df["Median_Price"].pct_change(12) * 100.0
+
+    # Cross-correlation across lags 1..6 months
+    valid = df.dropna().copy()
+    best_lag, best_r = 0, -1.0
+    for k in range(1, 7):
+        r = valid["M_YoY_Pct"].corr(valid["P_YoY_Pct"].shift(-k))
+        if r > best_r:
+            best_r, best_lag = r, k
+    print(f"Jericho Lead Signal: Optimal Lead = {best_lag} months (r = {best_r:.3f})")
+    df.to_csv("housing_abm_results.csv", index=False)
+    return df
+
+
+if __name__ == "__main__":
+    results = run_jericho_experiment()
+    fig, axes = plt.subplots(3, 1, figsize=(10, 10), sharex=True)
+    axes[0].plot(results["Tick"], results["Real_Rate"], label="Real Rate (%)", color="#1f4e5f")
+    axes[0].plot(results["Tick"], results["Nominal_Rate"], "--", label="Nominal Rate (%)", color="#d99000")
+    axes[0].axhline(0, color="#17181a", linewidth=0.8)
+    axes[0].set_ylabel("Rate (%)")
+    axes[0].legend()
+
+    axes[1].plot(results["Tick"], results["M_YoY_Pct"], label="Mortgage Demand YoY (%)", color="#1f4e5f")
+    axes[1].plot(results["Tick"], results["P_YoY_Pct"], "--", label="House Price YoY (%)", color="#d99000")
+    axes[1].set_ylabel("YoY %")
+    axes[1].set_title("Jericho 2-6 Month Lead-Lag Transmission")
+    axes[1].legend()
+
+    axes[2].plot(results["Tick"], results["Price_to_Income"], label="Price-to-Income (x)", color="#b84a39")
+    axes[2].set_ylabel("Multiple (x)")
+    axes[2].set_xlabel("Simulation Month (t)")
+    axes[2].legend()
+
+    plt.tight_layout()
+    plt.savefig("housing_abm_jericho.png", dpi=150)
+    plt.show()
+`;
+
+function populatePythonCode() {
+  const codeEl = document.getElementById('python-code-content');
+  if (codeEl) codeEl.textContent = PYTHON_MESA_SOURCE;
+}
+
+function copyPythonCode() {
+  copyTextString(PYTHON_MESA_SOURCE, 'copy-code-status');
+}
+
+function downloadPythonCode() {
+  if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+    window.notebookAppApi.triggerFileDownload({
+      content: PYTHON_MESA_SOURCE,
+      contentType: 'text/plain',
+      encoding: 'UTF-8',
+      filename: 'housing_abm_mesa.py'
+    });
+  } else {
+    const blob = new Blob([PYTHON_MESA_SOURCE], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'housing_abm_mesa.py';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+}
+
+function copyTextById(sourceId, statusId) {
+  const el = document.getElementById(sourceId);
+  if (!el) return;
+  copyTextString(el.textContent, statusId);
+}
+
+function copyTextString(text, statusId) {
+  const statusEl = document.getElementById(statusId);
+  const msg = appState.lang === 'zh' ? '已複製到剪貼簿' : 'Copied to clipboard';
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(text).then(function() {
+      if (statusEl) statusEl.textContent = msg;
+      setTimeout(function() { if (statusEl) statusEl.textContent = ''; }, 2400);
+    }).catch(function() {
+      fallbackCopy(text, statusEl, msg);
+    });
+  } else {
+    fallbackCopy(text, statusEl, msg);
+  }
+}
+
+function fallbackCopy(text, statusEl, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    if (statusEl) statusEl.textContent = msg;
+    setTimeout(function() { if (statusEl) statusEl.textContent = ''; }, 2400);
+  } catch (e) {
+    if (statusEl) statusEl.textContent = 'Copy manually';
+  }
+  document.body.removeChild(ta);
+}
+
+// =========================================================================
+// 6. PERSISTENCE (GEMINI NOTEBOOK SHIM API) & INITIALIZATION
+// =========================================================================
+function scheduleSaveState() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(async function() {
+    if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+      try {
+        await window.notebookAppApi.setAppState(appState);
+      } catch (err) {
+        // Ignore transient save errors in standalone browser
+      }
+    }
+  }, 250);
+}
+
+async function initApp() {
+  populatePythonCode();
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+    try {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved && typeof saved === 'object') {
+        appState = Object.assign({}, DEFAULT_PARAMS, saved);
+      }
+    } catch (err) {
+      // Fall back to defaults
+    }
+  }
+
+  syncAllControlInputs();
+  setLanguage(appState.lang || 'bilingual');
+  switchTab(appState.activeTab || 1);
+
+  if (appState.preset && appState.preset !== 'custom') {
+    clearPresetHighlight();
+    const pBtn = document.getElementById('preset-' + appState.preset.replace('_', '-'));
+    if (pBtn) pBtn.classList.add('active');
+  } else {
+    clearPresetHighlight();
+  }
+
+  updateAllUI();
+
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: '\\[', right: '\\]', display: true },
+        { left: '\\(', right: '\\)', display: false }
+      ],
+      throwOnError: false
+    });
+  }
+
+  if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+    lucide.createIcons();
+  }
+
+  if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+    window.notebookAppApi.notifyAppReady();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  initApp();
+});
+</script>
+</body>
+</html>
